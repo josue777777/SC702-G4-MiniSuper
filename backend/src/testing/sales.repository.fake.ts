@@ -1,3 +1,4 @@
+/** Dobles de repositorio usados por las pruebas de ventas y clientes. */
 import { randomUUID } from 'node:crypto';
 import type { CustomersRepository } from '../repositories/customers.repository.js';
 import type { SalesRepository } from '../repositories/sales.repository.js';
@@ -6,6 +7,9 @@ import type {
   CreateSaleOutcome,
   CreateSalePlan,
   CreditTotals,
+  CustomerHistoryDto,
+  CustomerHistoryFilter,
+  CustomerHistorySaleDto,
   DailySalesSummaryDto,
   DailySalesHistoryDto,
   DailySalesHistoryFilter,
@@ -165,6 +169,42 @@ export class FakeSalesRepository implements SalesRepository {
         ),
         total: formatCents(day.reduce((sum, sale) => sum + toCents(sale.total), 0n)),
       },
+    });
+  }
+
+  customerHistory(
+    customerId: string,
+    filter: CustomerHistoryFilter,
+  ): Promise<Pick<CustomerHistoryDto, 'sales' | 'matchingCount'>> {
+    const matches = this.sales
+      .filter((sale) => sale.customer?.id === customerId)
+      .map((sale): CustomerHistorySaleDto => {
+        if (sale.paymentMethod !== 'CREDIT') {
+          return { ...sale, credit: null };
+        }
+
+        return {
+          ...sale,
+          credit: {
+            paidAmount: '0.00',
+            pendingAmount: sale.total,
+            status: sale.total === '0.00' ? 'SETTLED' : 'PENDING',
+          },
+        };
+      })
+      .filter((sale) => {
+        if (filter.type === 'CASH') return sale.credit === null;
+        if (filter.type === 'CREDIT_PENDING') return sale.credit?.status !== 'SETTLED';
+        if (filter.type === 'CREDIT_SETTLED') return sale.credit?.status === 'SETTLED';
+
+        return true;
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+    const start = (filter.page - 1) * filter.pageSize;
+
+    return Promise.resolve({
+      sales: matches.slice(start, start + filter.pageSize),
+      matchingCount: matches.length,
     });
   }
 

@@ -1,3 +1,4 @@
+/** Consultas y escrituras de ventas, incluido el historial paginado de HU-36. */
 import { prisma } from '../config/prisma.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type {
@@ -7,6 +8,9 @@ import type {
   DailySalesSummaryDto,
   DailySalesHistoryDto,
   DailySalesHistoryFilter,
+  CustomerHistoryDto,
+  CustomerHistoryFilter,
+  CustomerHistorySaleDto,
   PaymentMethodKind,
   SaleAdjustmentOutcome,
   SaleAdjustmentPlan,
@@ -180,7 +184,8 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Capa de acceso a datos de las ventas (HU-16, HU-17, HU-18).
+ * Capa de acceso a datos de las ventas y del historial del cliente (HU-16 a
+ * HU-20, HU-36).
  *
  * Atada a UN negocio (multi-negocio, ADR 0002): solo vende, consulta y ajusta
  * ventas y productos de ese negocio. En el SQL directo el negocio va dentro del
@@ -318,6 +323,115 @@ export class SalesRepository {
       matchingCount,
       day: { saleCount: day._count._all, originalTotal, total },
     };
+  }
+
+  /** Historial paginado del cliente, ordenado de forma estable por fecha e id. */
+  async customerHistory(
+    customerId: string,
+    filter: CustomerHistoryFilter,
+  ): Promise<Pick<CustomerHistoryDto, 'sales' | 'matchingCount'>> {
+    const paidAmount = Prisma.sql`COALESCE(
+      (SELECT SUM(cp.amount) FROM "CreditPayment" cp
+       WHERE cp."saleId" = s.id AND cp."customerId" = s."customerId"),
+      0
+    )`;
+    const typeCondition =
+      filter.type === undefined
+        ? Prisma.empty
+        : filter.type === 'CASH'
+          ? Prisma.sql`AND s."paymentMethod" IN ('CASH', 'CARD')`
+          : filter.type === 'CREDIT_PENDING'
+            ? Prisma.sql`AND s."paymentMethod" = 'CREDIT' AND ${paidAmount} < s.total`
+            : Prisma.sql`AND s."paymentMethod" = 'CREDIT' AND ${paidAmount} >= s.total`;
+    const baseCondition = Prisma.sql`
+      s."businessId" = ${this.businessId}::uuid
+      AND s."customerId" = ${customerId}::uuid
+      ${typeCondition}`;
+
+    return prisma.$transaction(
+      async (tx) => {
+        const [ids, countRows] = await Promise.all([
+          tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+            SELECT s.id
+            FROM "Sale" s
+            WHERE ${baseCondition}
+            ORDER BY s."createdAt" DESC, s.id DESC
+            OFFSET ${(filter.page - 1) * filter.pageSize}
+            LIMIT ${filter.pageSize}
+          `),
+          tx.$queryRaw<{ matchingCount: number }[]>(Prisma.sql`
+            SELECT COUNT(*)::int AS "matchingCount"
+            FROM "Sale" s
+            WHERE ${baseCondition}
+          `),
+        ]);
+        const countRow = countRows[0];
+
+        if (countRow === undefined) {
+          throw new Error('No se pudo contar las compras del historial del cliente.');
+        }
+
+        const matchingCount = countRow.matchingCount;
+        const saleIds = ids.map(({ id }) => id);
+
+        if (saleIds.length === 0) {
+          return { sales: [], matchingCount };
+        }
+
+        const [rows, payments] = await Promise.all([
+          tx.sale.findMany({
+            where: {
+              businessId: this.businessId,
+              customerId,
+              id: { in: saleIds },
+            },
+            select: saleSelection,
+          }),
+          tx.creditPayment.groupBy({
+            by: ['saleId'],
+            where: { customerId, saleId: { in: saleIds } },
+            _sum: { amount: true },
+          }),
+        ]);
+        const rowById = new Map(rows.map((row) => [row.id, row]));
+        const paidBySaleId = new Map(
+          payments.flatMap((payment) =>
+            payment.saleId === null
+              ? []
+              : [[payment.saleId, payment._sum.amount?.toFixed(2) ?? '0.00'] as const],
+          ),
+        );
+        const sales: CustomerHistorySaleDto[] = ids.map(({ id }) => {
+          const row = rowById.get(id);
+
+          if (row === undefined) {
+            throw new Error(`No se pudo leer el detalle de la venta ${id} del historial.`);
+          }
+
+          const sale = toSale(row);
+
+          if (sale.paymentMethod !== 'CREDIT') {
+            return { ...sale, credit: null };
+          }
+
+          const paid = toCents(paidBySaleId.get(id) ?? '0.00');
+          const effective = toCents(sale.total);
+          const pending = effective > paid ? effective - paid : 0n;
+
+          return {
+            ...sale,
+            credit: {
+              paidAmount: formatCents(paid),
+              pendingAmount: formatCents(pending),
+              status: pending === 0n ? 'SETTLED' : paid === 0n ? 'PENDING' : 'PARTIAL',
+            },
+          };
+        });
+
+        return { sales, matchingCount };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
 
   /** Suma todas las ventas dentro del día indicado, sin límite de filas. */

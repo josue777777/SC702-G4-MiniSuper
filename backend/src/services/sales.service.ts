@@ -1,7 +1,10 @@
+/** Reglas de caja, pagos y consultas del historial de ventas y clientes. */
 import type { CustomersRepository } from '../repositories/customers.repository.js';
 import type { SalesRepository } from '../repositories/sales.repository.js';
 import type {
   CreateSalePlan,
+  CustomerHistoryDto,
+  CustomerHistoryFilter,
   DailySalesSummaryDto,
   DailySalesHistoryDto,
   DailySalesHistoryFilter,
@@ -27,7 +30,7 @@ export interface CreatedSale {
 /** Resultados de la búsqueda manual de la caja: pocos y precisos, no un catálogo. */
 const PRODUCT_SEARCH_LIMIT = 10;
 
-/** Reglas de negocio de la caja: ventas, método de pago y fiado (HU-16, HU-17, HU-18). */
+/** Reglas de negocio de ventas, fiados e historial por cliente (HU-16 a HU-20, HU-36). */
 export class SalesService {
   constructor(
     private readonly repository: SalesRepository,
@@ -138,6 +141,22 @@ export class SalesService {
     return this.withDerived(sale);
   }
 
+  /** Comprueba que el cliente sea del negocio y devuelve una página de sus compras. */
+  async getCustomerHistory(
+    customerId: string,
+    filter: CustomerHistoryFilter,
+  ): Promise<CustomerHistoryDto> {
+    const customer = await this.customers.findRef(customerId);
+
+    if (customer === null) {
+      throw HttpError.notFound('El cliente no existe.');
+    }
+
+    const result = await this.repository.customerHistory(customerId, filter);
+
+    return { ...result, page: filter.page, pageSize: filter.pageSize };
+  }
+
   /** Historial mínimo, con filtro por método de pago (HU-17). El módulo completo es HU-20. */
   async listSales(filter: SaleListFilter): Promise<SaleSummaryDto[]> {
     return this.repository.list(filter);
@@ -205,6 +224,8 @@ export class SalesService {
     input: CreateSaleInput,
     totalCents: bigint,
   ): Promise<{ customerId: string | null; cashReceived: string | null }> {
+    let cashReceived: string | null = null;
+
     if (input.paymentMethod === 'CASH') {
       if (input.cashReceived === undefined) {
         throw HttpError.badRequest('Indique el monto recibido en efectivo.', {
@@ -217,26 +238,20 @@ export class SalesService {
           cashReceived: ['El monto recibido es menor al total de la venta.'],
         });
       }
+
+      cashReceived = formatCents(toCents(input.cashReceived));
     } else if (input.cashReceived !== undefined) {
       throw HttpError.badRequest('El monto recibido solo aplica a pagos en efectivo.');
     }
 
-    if (input.paymentMethod !== 'CREDIT') {
-      if (input.customerId !== undefined) {
-        throw HttpError.badRequest('El cliente solo se asocia a ventas a crédito (fiado).');
-      }
-
-      return {
-        customerId: null,
-        cashReceived:
-          input.cashReceived === undefined ? null : formatCents(toCents(input.cashReceived)),
-      };
-    }
-
-    if (input.customerId === undefined) {
+    if (input.paymentMethod === 'CREDIT' && input.customerId === undefined) {
       throw HttpError.badRequest('Una venta a crédito necesita un cliente.', {
         customerId: ['Seleccione o cree el cliente al que se le fía.'],
       });
+    }
+
+    if (input.customerId === undefined) {
+      return { customerId: null, cashReceived };
     }
 
     const customer = await this.customers.findRef(input.customerId);
@@ -249,7 +264,7 @@ export class SalesService {
       throw HttpError.conflict(`El cliente "${customer.name}" está inactivo.`);
     }
 
-    return { customerId: customer.id, cashReceived: null };
+    return { customerId: customer.id, cashReceived };
   }
 
   /** Cambio y saldo del fiado: se derivan, no se guardan. */
