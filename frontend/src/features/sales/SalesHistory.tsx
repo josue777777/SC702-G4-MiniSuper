@@ -1,22 +1,17 @@
+/**
+ * Historial del día (HU-20), usando los tonos de estado compartidos con HU-36.
+ */
 import { useEffect, useState } from 'react';
 import { Pagination } from '../../components/Pagination';
 import { ApiError } from '../../services/api-client';
 import { salesService } from '../../services/sales.service';
-import type { DailySalesHistory, PaymentMethod, SaleStatus } from '../../types/sales';
+import type { DailySalesHistory, PaymentMethod } from '../../types/sales';
 import { formatMoney } from '../products/money';
 import { PAYMENT_LABELS } from './payment-labels';
 import { SaleAdjustmentModal } from './SaleAdjustmentModal';
 import { SaleDetailModal } from './SaleDetailModal';
 import { SaleProductsModal } from './SaleProductsModal';
-import { formatSaleTime, saleStatusLabel } from './sale-format';
-
-/** Tono de la insignia de cada estado (el color comunica estado, siempre con su palabra). */
-const STATUS_TONES: Record<SaleStatus, string> = {
-  COMPLETED: 'badge--ok',
-  PARTIALLY_RETURNED: 'badge--warning',
-  RETURNED: 'badge--muted',
-  VOID: 'badge--error',
-};
+import { formatSaleTime, saleStatusLabel, STATUS_TONES } from './sale-format';
 
 /** Venta de la página, tal como llega del historial. */
 type HistorySale = DailySalesHistory['sales'][number];

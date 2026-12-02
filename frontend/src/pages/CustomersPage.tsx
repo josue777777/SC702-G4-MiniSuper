@@ -1,4 +1,3 @@
-import { PendingWork } from '../components/PendingWork';
 import { CustomersSection } from '../features/customers/CustomersSection';
 import { PageHeader } from '../components/PageHeader';
 
@@ -17,13 +16,6 @@ export function CustomersPage() {
       </PageHeader>
 
       <CustomersSection />
-
-      <PendingWork
-        stories="HU-36"
-        tasks={[
-          'Historial de compras de un cliente: contado y fiado por separado, de la más reciente a la más antigua (HU-36).',
-        ]}
-      />
     </>
   );
 }

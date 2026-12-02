@@ -1,3 +1,4 @@
+/** Selector de cliente requerido para fiados y opcional para compras al contado. */
 import { useState, type FormEvent } from 'react';
 import type { Customer, CustomerPayload } from '../../types/sales';
 import { formatMoney } from '../products/money';
@@ -9,17 +10,23 @@ interface CustomerPickerProps {
   selected: Customer | null;
   /** Total de la venta, para mostrar cómo quedaría la deuda. */
   total: string;
+  /** El cliente es obligatorio únicamente al vender a crédito. */
+  required: boolean;
+  /** La vista previa del saldo solo corresponde a una compra a crédito. */
+  showCreditPreview: boolean;
   onSelect: (id: string) => void;
   /** Devuelve un mensaje de error, o `null` si se creó. */
   onCreate: (payload: CustomerPayload) => Promise<string | null>;
 }
 
-/** Cliente del fiado (HU-18): elegir uno existente o crear uno básico, con su saldo. */
+/** Selección de cliente del fiado o asociación opcional al contado (HU-18, HU-36). */
 export function CustomerPicker({
   customers,
   customerId,
   selected,
   total,
+  required,
+  showCreditPreview,
   onSelect,
   onCreate,
 }: CustomerPickerProps) {
@@ -54,7 +61,7 @@ export function CustomerPicker({
   return (
     <div className="pos__customer">
       <div className="form__field">
-        <label htmlFor="pos-customer">Cliente</label>
+        <label htmlFor="pos-customer">Cliente{required ? '' : ' (opcional)'}</label>
         <select
           id="pos-customer"
           value={customerId}
@@ -72,7 +79,7 @@ export function CustomerPicker({
         ) : null}
       </div>
 
-      {selected === null ? null : (
+      {selected === null || !showCreditPreview ? null : (
         <dl className="pos__balance" aria-label="Saldo del cliente">
           <div>
             <dt>Deuda actual</dt>
@@ -83,6 +90,9 @@ export function CustomerPicker({
             <dd>{formatMoney(formatCents(toCents(selected.balance) + toCents(total)))}</dd>
           </div>
         </dl>
+      )}
+      {selected === null || showCreditPreview ? null : (
+        <p className="muted">Compra asociada a {selected.name}.</p>
       )}
 
       {creating ? (

@@ -1,3 +1,4 @@
+/** Detalle paginado de una venta reutilizado en HU-20 y HU-36. */
 import { useState } from 'react';
 import { Modal } from '../../components/Modal';
 import { Pagination } from '../../components/Pagination';
@@ -8,8 +9,8 @@ import { formatSaleDateTime, saleStatusLabel } from './sale-format';
 import { useReceipt } from './use-receipt';
 
 /**
- * Detalle de una venta del historial (HU-20). Sus productos y sus ajustes van de
- * 4 en 4 (`MODAL_PAGE_SIZE`): una venta grande no estira la ventana.
+ * Detalle de una venta del historial (HU-20, HU-36). Sus productos y sus ajustes
+ * van de 4 en 4 (`MODAL_PAGE_SIZE`): una venta grande no estira la ventana.
  *
  * Desde aquí se abre el comprobante (HU-34) y, si la venta todavía se puede
  * corregir, «Anular o devolver» (HU-35): se decide viendo la venta completa, no
@@ -23,9 +24,9 @@ export function SaleDetailModal({
 }: {
   saleId: string;
   onClose: () => void;
-  onOpenReceipt: (id: string) => void;
+  onOpenReceipt?: (id: string) => void;
   /** Abre «Anular o devolver» de esta venta (HU-35). */
-  onAdjust: (id: string) => void;
+  onAdjust?: (id: string) => void;
 }) {
   const [attempt, setAttempt] = useState(0);
   const state = useReceipt(saleId, attempt);
@@ -124,28 +125,33 @@ export function SaleDetailModal({
             label="Páginas de ajustes"
             onPage={adjustments.setPage}
           />
-          <div className="form__actions">
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                onClose();
-                onOpenReceipt(sale.id);
-              }}
-            >
-              Abrir comprobante
-            </button>
-            {sale.status === 'COMPLETED' || sale.status === 'PARTIALLY_RETURNED' ? (
-              <button
-                type="button"
-                className="button"
-                aria-label={`Anular o devolver la venta ${sale.number}`}
-                onClick={() => onAdjust(sale.id)}
-              >
-                Anular o devolver
-              </button>
-            ) : null}
-          </div>
+          {onOpenReceipt === undefined && onAdjust === undefined ? null : (
+            <div className="form__actions">
+              {onOpenReceipt === undefined ? null : (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenReceipt(sale.id);
+                  }}
+                >
+                  Abrir comprobante
+                </button>
+              )}
+              {onAdjust !== undefined &&
+              (sale.status === 'COMPLETED' || sale.status === 'PARTIALLY_RETURNED') ? (
+                <button
+                  type="button"
+                  className="button"
+                  aria-label={`Anular o devolver la venta ${sale.number}`}
+                  onClick={() => onAdjust(sale.id)}
+                >
+                  Anular o devolver
+                </button>
+              ) : null}
+            </div>
+          )}
         </>
       )}
     </Modal>

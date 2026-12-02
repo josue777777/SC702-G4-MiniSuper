@@ -1,3 +1,4 @@
+/** Lista de clientes, cuentas, abonos e historial de compras (HU-18, HU-19, HU-36). */
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ListSearch } from '../../components/ListSearch';
 import { matchesSearch } from '../../components/list-search';
@@ -9,6 +10,7 @@ import { customersService } from '../../services/sales.service';
 import type { Customer } from '../../types/sales';
 import { formatMoney } from '../products/money';
 import { CustomerAccountModal } from './CustomerAccountModal';
+import { CustomerHistoryModal } from './CustomerHistoryModal';
 import { CustomerPaymentFlow } from './CustomerPaymentFlow';
 import { paymentMessage } from './credit-format';
 
@@ -23,9 +25,9 @@ type Dialog =
 
 /**
  * Clientes (HU-18, HU-19): crear un cliente, ver los activos y su saldo (ventas a
- * crédito − abonos). Cada fila tiene dos acciones a la vista: «Registrar abono»
- * (el pago, directo) y «Ver cuenta» (los fiados y el historial de abonos). Editar
- * y desactivar clientes no son parte de HU-19 y todavía no existen.
+ * crédito − abonos). Cada fila permite registrar un abono, ver la cuenta o abrir
+ * el historial de compras; las consultas y el detalle se cargan al pedirlos.
+ * Editar y desactivar clientes no son parte de HU-19 y todavía no existen.
  *
  * La pantalla es de consulta: lista con buscador y páginas. Los formularios y la
  * cuenta no ocupan espacio hasta que se piden, y se abren en una ventana (ver
@@ -42,6 +44,7 @@ export function CustomersSection() {
   const [formOpen, setFormOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
   // Confirmación del último abono: en la lista, o en la cuenta si el abono se pidió desde ahí.
   const [paidNotice, setPaidNotice] = useState<string | null>(null);
   const visible = useMemo(
@@ -273,6 +276,14 @@ export function CustomersSection() {
                           >
                             Ver cuenta
                           </button>
+                          <button
+                            type="button"
+                            className="button"
+                            aria-label={`Ver historial de ${customer.name}`}
+                            onClick={() => setHistoryCustomer(customer)}
+                          >
+                            Ver historial
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -317,6 +328,9 @@ export function CustomersSection() {
           }}
         />
       ) : null}
+      {historyCustomer === null ? null : (
+        <CustomerHistoryModal customer={historyCustomer} onClose={() => setHistoryCustomer(null)} />
+      )}
     </>
   );
 }

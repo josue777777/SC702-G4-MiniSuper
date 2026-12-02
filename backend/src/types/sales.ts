@@ -1,5 +1,6 @@
 /**
- * Contratos de ventas, método de pago y fiado (HU-16, HU-17, HU-18).
+ * Contratos de ventas, método de pago, fiado e historial por cliente (HU-16 a
+ * HU-20 y HU-36).
  * El frontend mantiene su copia en `frontend/src/types/sales.ts`.
  *
  * Dinero: cadenas con dos decimales (`"1500.00"`), como en `types/products.ts`.
@@ -109,6 +110,35 @@ export interface DailySalesHistoryDto {
   sales: SaleRecord[];
   /** Todo el día, sin filtrar por método de pago ni página. Incluye fiados. */
   day: { saleCount: number; originalTotal: MoneyString; total: MoneyString };
+}
+
+export type CustomerHistoryType = 'CASH' | 'CREDIT_PENDING' | 'CREDIT_SETTLED';
+
+export interface CustomerHistoryQuery {
+  type?: CustomerHistoryType;
+  page: number;
+}
+
+export interface CustomerHistoryFilter extends CustomerHistoryQuery {
+  pageSize: number;
+}
+
+export type CustomerCreditStatus = 'PENDING' | 'PARTIAL' | 'SETTLED';
+
+export interface CustomerHistorySaleDto extends SaleRecord {
+  /** Resumen del saldo de este fiado; las compras al contado no llevan crédito. */
+  credit: {
+    paidAmount: MoneyString;
+    pendingAmount: MoneyString;
+    status: CustomerCreditStatus;
+  } | null;
+}
+
+export interface CustomerHistoryDto {
+  sales: CustomerHistorySaleDto[];
+  page: number;
+  pageSize: number;
+  matchingCount: number;
 }
 
 export interface SaleAdjustmentPlan {

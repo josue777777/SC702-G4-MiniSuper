@@ -1,4 +1,4 @@
-/** Contratos de ventas, método de pago y fiado (HU-16, HU-17, HU-18). Reflejan backend/src/types/sales.ts. */
+/** Contratos de ventas, clientes e historial (HU-16 a HU-18, HU-36). Reflejan backend/src/types/sales.ts. */
 
 export type PaymentMethod = 'CASH' | 'CARD' | 'CREDIT';
 export type SaleStatus = 'COMPLETED' | 'PARTIALLY_RETURNED' | 'RETURNED' | 'VOID';
@@ -94,6 +94,7 @@ export interface CreateSalePayload {
   items: { productId: string; quantity: number }[];
   paymentMethod: PaymentMethod;
   cashReceived?: string;
+  /** Cliente opcional para contado; obligatorio si `paymentMethod` es `CREDIT`. */
   customerId?: string;
 }
 
@@ -103,6 +104,25 @@ export interface Customer {
   phone: string | null;
   /** Ventas a crédito acumuladas menos abonos. */
   balance: string;
+}
+
+export type CustomerHistoryType = 'CASH' | 'CREDIT_PENDING' | 'CREDIT_SETTLED';
+export type CustomerCreditStatus = 'PENDING' | 'PARTIAL' | 'SETTLED';
+
+export interface CustomerHistorySale extends Omit<Sale, 'change' | 'customerBalance'> {
+  /** Importe abonado y saldo pendiente de la venta a crédito; null si fue contado. */
+  credit: {
+    paidAmount: string;
+    pendingAmount: string;
+    status: CustomerCreditStatus;
+  } | null;
+}
+
+export interface CustomerHistoryPage {
+  sales: CustomerHistorySale[];
+  page: number;
+  pageSize: number;
+  matchingCount: number;
 }
 
 export interface CustomerPayload {
