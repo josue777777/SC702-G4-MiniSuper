@@ -252,7 +252,12 @@ test('la caja permite asociar opcionalmente un cliente a una venta al contado', 
   await page.getByRole('radio', { name: 'Efectivo' }).check();
   await page.getByLabel('Monto recibido').fill('1000.00');
   await page.getByLabel('Cliente (opcional)').selectOption(customerId);
+  const saleResponse = page.waitForResponse(
+    (response) =>
+      response.url() === `${BACKEND_URL}/api/sales` && response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Finalizar venta' }).click();
+  expect((await saleResponse).status()).toBe(201);
 
   const response = await page.request.get(
     `${BACKEND_URL}/api/customers/${customerId}/history?type=CASH`,
