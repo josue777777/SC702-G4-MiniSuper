@@ -18,6 +18,14 @@ algo falla. Cada página tiene las mismas cinco partes:
 | [Usuarios y acceso](usuarios-y-acceso.md) | Iniciar sesión, Mi perfil, Configuración |
 | [Plataforma](plataforma.md) | Negocios y Solicitudes (Administrador) |
 
+**La ayuda «?» de cada pantalla** (docs/PANTALLAS.md, regla 8) resume para quien
+usa el sistema lo que esta guía explica para quien lo programa. Vive en la propia
+pantalla, en una constante `*_HELP` que se pasa a `PageHeader` (`help`):
+`DashboardPage`, `InventoryPage`, `KardexPage`, `SalesPage`, `CustomersPage`,
+`OrdersPage`, `ReportsPage`, `ProfilePage`, `BusinessesPage` y `PlanRequestsPage`.
+Si cambia una regla del módulo (cómo se calcula la deuda, cuándo sube el stock),
+se cambia aquí y en ese «?» en el mismo PR.
+
 Las reglas para escribir código están en [`CONTRIBUTING.md`](../../CONTRIBUTING.md); la
 arquitectura completa, en [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 

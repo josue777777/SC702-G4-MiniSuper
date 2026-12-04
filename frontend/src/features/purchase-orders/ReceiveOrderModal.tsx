@@ -10,6 +10,22 @@ import { formatOrderNumber } from './purchase-order-form';
 import { ReceiptLotsModal } from './ReceiptLotsModal';
 import { emptyLot, lotsError, lotsTotal, toReceiptLots, type LotDraft } from './receipt-lots';
 
+/** La ayuda «?» de «Registrar entrega» (docs/PANTALLAS.md, regla 8). */
+const RECEIVE_HELP = (
+  <ul>
+    <li>Anote lo que realmente llegó; 0 si un producto no vino en esta entrega.</li>
+    <li>Lo que no llegue sigue pendiente en el pedido.</li>
+    <li>
+      Cada producto lleva su lote y, si vence, la fecha de vencimiento; si vino en varios lotes, use
+      «Partir en lotes».
+    </li>
+    <li>
+      «Registrar y cargar al inventario» sube el stock después de una última verificación;
+      «Registrar y dejar la carga pendiente» guarda la entrega sin tocar el stock.
+    </li>
+  </ul>
+);
+
 interface ReceiveOrderModalProps {
   order: PurchaseOrder;
   busy: boolean;
@@ -144,6 +160,8 @@ export function ReceiveOrderModal({ order, busy, onSubmit, onClose }: ReceiveOrd
       title={`Registrar entrega · ${formatOrderNumber(order.number)}`}
       size="wide"
       onClose={onClose}
+      helpLabel="¿Cómo se registra una entrega?"
+      help={RECEIVE_HELP}
     >
       <div className={invoice === null ? undefined : 'invoice-split'}>
         {invoice === null ? null : <InvoicePreview file={invoice} name={invoice.name} />}
@@ -281,11 +299,6 @@ export function ReceiveOrderModal({ order, busy, onSubmit, onClose }: ReceiveOrd
             </table>
           </div>
           <Pagination {...pages} itemLabel="productos" onPage={pages.setPage} />
-          <p className="muted hint">
-            Anote lo que realmente llegó; 0 si un producto no vino en esta entrega. Lo que no llegue
-            sigue pendiente en el pedido. Cada producto lleva su lote y, si vence, la fecha de
-            vencimiento; si vino en varios lotes, use «Partir en lotes».
-          </p>
 
           {error === null ? null : (
             <p className="form__error" role="alert">

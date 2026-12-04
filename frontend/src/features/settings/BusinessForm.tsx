@@ -10,6 +10,7 @@ import type { OwnPlanRequests } from '../../types/platform';
 import { RequestStatusBadge } from '../platform/RequestStatusBadge';
 import { fieldErrorsFromDetails, validateEmail } from '../auth/account-rules';
 import { useBusiness } from '../business/business-context';
+import { HelpTip } from '../../components/HelpTip';
 
 type Field = keyof BusinessSettings;
 type Values = Record<Field, string>;
@@ -136,11 +137,6 @@ function BusinessDataForm() {
 
   return (
     <form className="form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-      <p className="muted">
-        Estos datos encabezan el comprobante de venta y el nombre se muestra en el menú, debajo del
-        nombre del sistema.
-      </p>
-
       {notice === null ? null : (
         <div
           className={`alert alert--${notice.kind}`}
@@ -329,9 +325,17 @@ function PlanSection() {
 
   return (
     <section className="form" aria-labelledby="plan-title">
-      <h3 id="plan-title" className="form__section-title">
-        Nivel de cuenta
-      </h3>
+      <div className="title-with-help">
+        <h3 id="plan-title" className="form__section-title">
+          Nivel de cuenta
+        </h3>
+        <HelpTip label="¿Cómo se piden más usuarios?">
+          <p>
+            La solicitud llega a la plataforma. Al aprobarla, el límite de usuarios sube y usted
+            crea los usuarios en la pestaña Usuarios.
+          </p>
+        </HelpTip>
+      </div>
       <p className="plan-usage">
         Usuarios activos: <strong>{usedSeats}</strong> de <strong>{maxUsers}</strong>{' '}
         <small className="muted">
@@ -481,10 +485,6 @@ function PlanRequestDialog({ onClose, onSent }: { onClose: () => void; onSent: (
             />
           </div>
         </div>
-        <p className="muted">
-          La solicitud llega a la plataforma. Al aprobarla, el límite de usuarios sube y usted crea
-          los usuarios en la pestaña Usuarios.
-        </p>
         <div className="form__actions">
           <button type="submit" className="button button--primary" disabled={busy}>
             {busy ? 'Enviando…' : 'Enviar solicitud'}

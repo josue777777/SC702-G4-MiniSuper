@@ -76,11 +76,6 @@ export function PlatformSettingsForm() {
 
   return (
     <form className="form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-      <p className="muted">
-        El nombre del sistema lo ven todos los negocios en el inicio de sesión y en el menú; cada
-        negocio muestra su propio nombre y logo debajo.
-      </p>
-
       {notice === null ? null : (
         <div
           className={`alert alert--${notice.kind}`}

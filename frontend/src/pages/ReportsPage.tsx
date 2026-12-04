@@ -5,6 +5,24 @@ import { InventoryStockReport } from '../features/reports/InventoryStockReport';
 import type { ReportKind } from '../types/reports';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Reportes (docs/PANTALLAS.md, regla 8). */
+const REPORTS_HELP = (
+  <>
+    <ul>
+      <li>Elija la pestaña del reporte y el período; el resultado se actualiza solo.</li>
+      <li>
+        Los reportes no guardan nada: leen las ventas y usan el precio y el costo de cada venta, no
+        los de hoy.
+      </li>
+      <li>
+        <strong>Ventas</strong> cuenta todo lo vendido, fiados incluidos; <strong>Ganancias</strong>{' '}
+        solo lo ya cobrado. Por eso pueden no coincidir.
+      </li>
+      <li>Cada reporte tiene su propio «?» con lo que incluye y cómo se calcula.</li>
+    </ul>
+  </>
+);
+
 type ReportTab = ReportKind | 'inventario';
 
 const COMMERCIAL_TABS: { id: ReportKind; label: string; stories: string }[] = [
@@ -45,7 +63,7 @@ export function ReportsPage() {
 
   return (
     <>
-      <PageHeader icon="reports" title="Reportes">
+      <PageHeader icon="reports" title="Reportes" help={REPORTS_HELP}>
         Consulte, personalice y descargue en PDF o Excel los reportes del negocio.
       </PageHeader>
 

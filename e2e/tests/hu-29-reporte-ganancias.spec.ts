@@ -122,7 +122,7 @@ test('calcula la ganancia bruta con precios y costos históricos y deja la evide
   // Sin productos de costo ₡0 no hay ningún aviso que distraiga.
   await expect(page.getByText('sin costo registrado')).toHaveCount(0);
 
-  // Las limitaciones reales siguen completas a un clic, en «Cómo se calcula».
+  // Las limitaciones reales siguen completas a un clic, en el «?» del reporte.
   await openCalculationNotes(page);
   await expect(
     page.getByText('Los fiados sin pagar o con pago PARCIAL quedan fuera'),

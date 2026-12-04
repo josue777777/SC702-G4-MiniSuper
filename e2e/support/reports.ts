@@ -461,12 +461,15 @@ export async function setPeriod(page: Page, from: string, to: string): Promise<v
 }
 
 /**
- * Abre la explicación del reporte y sus notas técnicas: están plegadas para no
- * llenar la pantalla de texto, pero siguen completas a un clic.
+ * Abre la explicación del reporte (el «?» junto al título) y sus notas técnicas:
+ * no llenan la pantalla de texto, pero siguen completas a un clic.
  */
 export async function openCalculationNotes(page: Page): Promise<void> {
-  await page.getByText('ⓘ Cómo se calcula').click();
-  await page.getByText('Notas técnicas').click();
+  await page.getByRole('button', { name: '¿Qué muestra este reporte?' }).click();
+  await page
+    .getByRole('dialog', { name: '¿Qué muestra este reporte?' })
+    .getByText('Notas técnicas')
+    .click();
 }
 
 /** Valor mostrado en el cuadro de total con esa etiqueta. */
