@@ -1,6 +1,6 @@
 # Pedidos y proveedores
 
-Historias: HU-21, HU-22, HU-24 y la recepción de HU-38 (pendientes: HU-23, HU-39 y,
+Historias: HU-21, HU-22, HU-23, HU-24 y la recepción de HU-38 (pendientes: HU-39 y,
 de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
 [índice de la guía](README.md).
 
@@ -46,6 +46,17 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   Inventario). «N productos» de la tabla abre solo esa lista, también de 4 en 4.
 - **«N productos» en el historial**: abre solo la lista de productos del pedido (lo pedido y
   lo recibido), de 4 en 4 (`OrderProductsModal.tsx`). El pedido completo es «Ver pedido».
+- **Sugerencia de pedido** (HU-23): «✨ Sugerir pedido», junto a «+ Nuevo pedido», abre una
+  ventana con los productos en su mínimo o por debajo (la misma regla de la alerta de stock
+  bajo, HU-08), un proveedor a la vez: «IMPERIAL (3)» en el selector y «Sin proveedor» al
+  final. Cada producto muestra stock / mínimo, su estado («Bajo», «Agotado»), la cantidad
+  sugerida, la cantidad a pedir (se puede cambiar), el costo acordado y el subtotal; abajo, el
+  **total estimado** de ese proveedor. De 4 en 4; lo escrito se conserva al cambiar de página
+  o de proveedor. «Crear pedido a …» no guarda nada: abre «Nuevo pedido» ENCIMA, ya lleno,
+  para revisarlo y generarlo. Ahí «Cancelar» vuelve a la sugerencia con lo escrito; al generar
+  el pedido se cierran las dos y se abre «Ver pedido». «Sin proveedor» no se puede pedir: lleva
+  a Inventario para asignarle uno. Si nada está bajo el mínimo, la ventana lo dice («No hay
+  sugerencias pendientes…»).
 - **Nuevo pedido**: al elegir el proveedor, sus productos se ven de 4 en 4 con un buscador
   (`MODAL_PAGE_SIZE`, la regla de las listas en una ventana); las cantidades escritas se
   conservan al cambiar de página o de búsqueda y el total suma todo el pedido.
@@ -123,6 +134,28 @@ La carga pendiente se confirma con `POST /:id/receipts/:receiptId/load`.
 `loadReceiptStock()` marca la entrega como cargada **solo si seguía pendiente**: si
 dos personas confirman a la vez, el stock se suma una vez y la otra recibe 409.
 
+### Sugerencia de pedido (HU-23)
+
+```text
+Entrada   OrderSuggestionModal.tsx al abrirse (no envía nada: el negocio sale de la sesión)
+   ▼  GET /api/purchase-orders/suggestions        (permiso purchasing)
+routes/purchase-orders.routes.ts  (va antes de /:id) → controller.suggestions()
+   ▼
+services/purchase-orders.service.ts → listSuggestions() → groupSuggestions()
+   │   por producto: chooseSupplier() elige a quién pedir y suggestedQuantity() cuánto;
+   │   un grupo por proveedor (por nombre) con calculateTotal(); «Sin proveedor» al final
+   ▼
+repositories/purchase-orders.repository.ts → listLowStockCandidates()
+   │   UNA consulta: lowStockWhere() (repositories/low-stock.ts) compara stock y mínimo
+   │   en PostgreSQL y trae los proveedores ACTIVOS de cada producto con su costo
+   ▼
+Responde  200 { data: OrderSuggestionGroup[] }   ([] si nada está bajo el mínimo)
+```
+
+En la ventana, «Crear pedido a …» llama a `OrdersSection`, que abre `PurchaseOrderForm`
+con `initialSupplierId` e `initialQuantities`. El pedido se guarda con el mismo
+`POST /api/purchase-orders` de HU-24: el costo lo vuelve a poner el servidor.
+
 ### Otras rutas
 
 | Ruta | Para qué |
@@ -141,7 +174,10 @@ dos personas confirman a la vez, el stock se suma una vez y la otra recibe 409.
 pages/OrdersPage.tsx                     las pestañas (la elegida va en ?seccion=)
   ├─ features/purchase-orders/OrdersSection.tsx
   │    ├─ use-purchase-orders.ts          carga pedidos y proveedores, crea, abre
-  │    ├─ PurchaseOrderForm.tsx            el formulario (purchase-order-form.ts calcula)
+  │    ├─ PurchaseOrderForm.tsx            el formulario (purchase-order-form.ts calcula);
+  │    │                                   desde la sugerencia abre ya lleno (HU-23)
+  │    ├─ OrderSuggestionModal.tsx         «Sugerencia de pedido» (order-suggestion.ts: grupos y
+  │    │                                   cantidades iniciales; estado con products/stock-status.ts)
   │    ├─ PurchaseOrderHistory.tsx         la lista paginada y el filtro por proveedor
   │    ├─ PurchaseOrderDetail.tsx          el documento en un Modal, con «Imprimir»,
   │    │                                   «Etiquetas» (una por unidad pedida, HU-07) y
@@ -227,6 +263,33 @@ Abarrotes La Unión ₡1 010,50 → +₡60,50
 Una compra directa guarda su costo en `SupplierProduct.unitCost` (crea la relación si no
 existía): así la comparación usa siempre el último costo de cada proveedor.
 
+### Sugerencia de pedido (HU-23)
+
+**Qué se sugiere:** productos activos con mínimo definido y `stock ≤ minStock`, la misma
+regla de la alerta de stock bajo (HU-08). La compara la base (`lowStockWhere`): no se
+recorre el catálogo. Un mínimo de 0 es «no definido» y nunca se sugiere, aunque el
+producto esté agotado.
+
+**A quién pedir (`chooseSupplier`)**, entre los proveedores **activos** del producto: el
+principal; si no hay principal, el único que tenga; si tiene varios y ninguno es principal,
+va a «Sin proveedor» (el sistema no adivina). Un principal desactivado no cuenta.
+
+**Cuánto pedir (`suggestedQuantity`)**: hasta el stock máximo (HU-38) si está definido por
+encima del mínimo; si no, hasta pasar el mínimo por una unidad (así deja de estar «Bajo»).
+Nunca menos de 1.
+
+```text
+Arroz    stock 2, mín 10, máx 20 → 20 − 2      = 18
+Café     stock 5, mín 5,  sin máx → (5 + 1) − 5 = 1
+Azúcar   stock 0, mín 5,  sin máx → (5 + 1) − 0 = 6
+Frijoles stock 3, mín 10, máx 8   → el máx no supera el mín: (10 + 1) − 3 = 8
+```
+
+**Total estimado** de un proveedor: suma de cantidad × costo acordado, en céntimos
+(`calculateTotal` en el servidor con la cantidad sugerida; `calculateOrderTotal` en la
+ventana con la cantidad escrita). Ejemplo: 18 × ₡700,00 + 3 × ₡1 000,50 = ₡15 601,50.
+Una cantidad vacía no se pide y sale del total.
+
 ### Consecutivo del pedido (`nextDocumentNumber`)
 
 Cada negocio tiene su propio contador por tipo de documento (ventas y pedidos van
@@ -247,8 +310,13 @@ por separado). Se toma dentro de la misma transacción: atómico y sin huecos.
 | El stock no subió después de registrar una entrega | La carga quedó pendiente: «Ver pedido» › Entregas › «Cargar al inventario» |
 | «Indique el lote y la fecha de vencimiento de …» | El producto vence: escriba lote y fecha, o márquelo «No vence» en Inventario › Editar |
 | «Los lotes de … suman X, pero llegaron Y» | En «Partir en lotes» la suma debe ser igual a lo que llegó |
+| Un producto agotado no aparece en la sugerencia de pedido | No tiene mínimo definido (0) o está desactivado: `lowStockWhere` en `repositories/low-stock.ts` |
+| Un producto sale en «Sin proveedor» aunque tiene proveedores | Sus proveedores están inactivos, o tiene varios y ninguno es principal: elija el principal en Inventario (`chooseSupplier`) |
+| La cantidad sugerida no es la esperada | Revise mínimo y máximo del producto: `suggestedQuantity` en `purchase-orders.service.ts` |
 
 Pruebas: `backend/src/**/purchase-orders*.test.ts`,
 `repositories/purchase-receipts.integration.test.ts` (stock, Kardex y doble carga en
-PostgreSQL), `suppliers*.test.ts`, `e2e/tests/hu-38-recepcion-pedidos.spec.ts` y
+PostgreSQL), `repositories/order-suggestions.integration.test.ts` (filtro de la sugerencia
+y aislamiento entre negocios, HU-23), `suppliers*.test.ts`,
+`e2e/tests/hu-23-sugerencia-pedido.spec.ts`, `e2e/tests/hu-38-recepcion-pedidos.spec.ts` y
 `e2e/tests/pantallas-listas.spec.ts` (pestañas de Pedidos).

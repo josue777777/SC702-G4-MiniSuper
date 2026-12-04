@@ -329,10 +329,11 @@ Convenciones de este módulo, decididas al implementarlo:
   (`409`): dejaría al producto sin proveedor principal.
 * **Sin baja de proveedores**: HU-21 no la pide.
 
-### Endpoints de pedidos a proveedor (HU-22, HU-24)
+### Endpoints de pedidos a proveedor (HU-22, HU-23, HU-24)
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
+| `GET` | `/api/purchase-orders/suggestions` | Sugerencia de pedido (HU-23): productos activos con `stock ≤ minStock` (mínimo definido), un grupo por proveedor (`supplierId`, `supplierName`, `items[]`, `estimatedTotal`) y «Sin proveedor» al final con `supplierId: null`. Cada producto trae `suggestedQuantity` y `unitCost`. `[]` si no hay nada que pedir |
 | `POST` | `/api/purchase-orders` | Registrar un pedido (`supplierId`, `notes`, `items[]` con `productId` y `quantity`). Responde `201` con el detalle |
 | `GET` | `/api/purchase-orders?supplierId=` | Historial, del más reciente al más antiguo; `supplierId` es opcional. Cada fila trae fecha, proveedor, nombres de los productos y total |
 | `GET` | `/api/purchase-orders/:id` | Detalle completo: contacto del proveedor, notas y líneas con costo y subtotal. `404` si no existe |
