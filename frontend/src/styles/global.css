@@ -903,6 +903,12 @@ code {
   color: #713f12;
 }
 
+/* Aviso de cambio de proveedor principal: es un .alert, pegado a su campo. */
+.principal-note {
+  display: block;
+  margin: 8px 0 0;
+}
+
 .alert__close {
   border: none;
   background: transparent;

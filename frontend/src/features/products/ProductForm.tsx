@@ -31,6 +31,7 @@ import {
   describeMargin,
   describePrincipalChange,
   hasErrors,
+  type PrincipalChangeTone,
   toPayload,
   validateForm,
   type FormErrors,
@@ -93,6 +94,17 @@ const FIELD_TAB: Record<keyof ProductFormValues, Tab> = {
   price: 'costs',
   cost: 'costs',
   stock: 'stock',
+};
+
+/**
+ * Clase del aviso de cambio de proveedor principal, con los avisos de todo el
+ * sistema: verde si el precio de compra baja, amarillo si sube (no es un error:
+ * el rojo es solo para lo que impide guardar) y gris si no cambia o no se sabe.
+ */
+const PRINCIPAL_NOTE_CLASS: Record<PrincipalChangeTone, string> = {
+  cheaper: 'alert alert--success principal-note',
+  pricier: 'alert alert--warning principal-note',
+  neutral: 'hint muted',
 };
 
 /** Campo con su etiqueta y su error, para no repetir el bloque en cada control. */
@@ -283,6 +295,7 @@ export function ProductForm({
     mode,
     savedSupplierId,
     chosenSupplierId: values.supplierId,
+    savedCost: initialValues.cost,
     suppliers: options.suppliers,
     chosenCost: supplierCosts.get(values.supplierId),
   });
@@ -561,8 +574,8 @@ export function ProductForm({
                 ) : null}
               </div>
               {principalNote === null ? null : (
-                <p className="hint muted" role="status">
-                  {principalNote}
+                <p className={PRINCIPAL_NOTE_CLASS[principalNote.tone]} role="status">
+                  {principalNote.text}
                 </p>
               )}
             </Field>
