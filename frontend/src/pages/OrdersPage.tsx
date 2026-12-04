@@ -15,7 +15,8 @@ const ORDERS_HELP = (
   <>
     <ol>
       <li>
-        <strong>Pedido:</strong> se arma a un proveedor con sus productos y cantidades.
+        <strong>Pedido:</strong> se arma a un proveedor con sus productos y cantidades. «✨ Sugerir
+        pedido» propone qué pedir con lo que está en su mínimo.
       </li>
       <li>
         <strong>Entrega:</strong> lo que llega se registra con su factura y el día real; un pedido

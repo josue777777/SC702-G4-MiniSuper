@@ -59,7 +59,8 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   sin buscarlos entre todo el catálogo del proveedor. Ahí «Cancelar» vuelve a la sugerencia con lo escrito; al generar
   el pedido se cierran las dos y se abre «Ver pedido». «Sin proveedor» no se puede pedir: lleva
   a Inventario para asignarle uno. Si nada está bajo el mínimo, la ventana lo dice («No hay
-  sugerencias pendientes…»).
+  sugerencias pendientes…»). El «?» de la ventana («¿Cómo funciona la sugerencia?») resume
+  estas reglas; si cambian aquí, cambian allí.
 - **Nuevo pedido**: al elegir el proveedor, sus productos se ven de 4 en 4 con un buscador
   (`MODAL_PAGE_SIZE`, la regla de las listas en una ventana); las cantidades escritas se
   conservan al cambiar de página o de búsqueda y el total suma todo el pedido.

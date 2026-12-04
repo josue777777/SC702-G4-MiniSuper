@@ -143,6 +143,13 @@ test.describe('con productos en su mínimo', () => {
     await expect(dialog).toContainText(/Total estimado \(5 producto\(s\)\)\s*₡31\s500,00/);
     await saveEvidence(page, 'HU-23', 'sugerencia-por-proveedor.png');
 
+    // Cómo funciona va en el «?» de la ventana (PANTALLAS.md, regla 8), no abierto.
+    await dialog.getByRole('button', { name: '¿Cómo funciona la sugerencia?' }).click();
+    await expect(
+      dialog.getByRole('dialog', { name: '¿Cómo funciona la sugerencia?' }),
+    ).toContainText('«Crear pedido» no guarda nada');
+    await dialog.getByRole('button', { name: 'Cerrar ayuda' }).click();
+
     await dialog
       .getByRole('navigation', { name: 'Páginas de productos' })
       .getByRole('button', { name: '2' })

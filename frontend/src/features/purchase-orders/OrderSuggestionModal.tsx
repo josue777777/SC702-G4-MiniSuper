@@ -23,6 +23,26 @@ import {
   type QuantityInputs,
 } from './purchase-order-form';
 
+/** La ayuda «?» de «Sugerencia de pedido» (docs/PANTALLAS.md, regla 8). */
+const SUGGESTION_HELP = (
+  <ul>
+    <li>
+      Aparecen los productos en su mínimo o por debajo, los mismos de la alerta de stock bajo, un
+      proveedor a la vez.
+    </li>
+    <li>
+      Se le pide al proveedor principal del producto. Si no tiene principal y tiene varios, o
+      ninguno activo, va a «Sin proveedor».
+    </li>
+    <li>
+      «Sugerida» llena hasta el stock máximo; sin máximo, hasta pasar el mínimo por una unidad.
+      Cambie la cantidad si quiere pedir otra.
+    </li>
+    <li>El total estimado es el del proveedor completo, aunque el buscador muestre menos.</li>
+    <li>«Crear pedido» no guarda nada: abre «Nuevo pedido» ya lleno para revisarlo y generarlo.</li>
+  </ul>
+);
+
 /** Mensaje cuando ningún producto está en su mínimo (HU-23: nunca una lista vacía). */
 const NO_SUGGESTIONS = 'No hay sugerencias pendientes: ningún producto está por debajo del mínimo';
 
@@ -114,7 +134,13 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
   }
 
   return (
-    <Modal title="Sugerencia de pedido" size="wide" onClose={close}>
+    <Modal
+      title="Sugerencia de pedido"
+      size="wide"
+      onClose={close}
+      helpLabel="¿Cómo funciona la sugerencia?"
+      help={SUGGESTION_HELP}
+    >
       {state.phase === 'loading' ? <p className="muted">Cargando sugerencias…</p> : null}
 
       {state.phase === 'failed' ? (
