@@ -4144,6 +4144,26 @@ fieldset.filter-bar__field {
   margin-bottom: 0;
 }
 
+/* En la barra oscura de una ventana (Modal): el «?» en claro y el globo con
+   su propio scroll, para que nunca quede cortado por el borde de la ventana. */
+.modal__header .help-tip__button {
+  border-color: rgb(255 255 255 / 55%);
+  background: transparent;
+  color: #fff;
+}
+
+.modal__header .help-tip__button:hover,
+.modal__header .help-tip__button[aria-expanded='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: var(--color-primary);
+}
+
+.modal__header .help-tip__panel {
+  max-height: min(420px, calc(100vh - 160px));
+  overflow: auto;
+}
+
 .help-tip__body .disclosure {
   margin-top: 8px;
   font-size: 0.82rem;

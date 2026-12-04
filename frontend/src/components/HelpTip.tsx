@@ -18,7 +18,8 @@ interface HelpTipProps {
 
 /**
  * El «?» y su globo. Se cierra con ✕, con Esc o tocando fuera, y el foco vuelve
- * al «?» para seguir con el teclado. El contenido se dibuja solo mientras está
+ * al «?» para seguir con el teclado. Dentro de una ventana, Esc cierra la
+ * ayuda y no la ventana. El contenido se dibuja solo mientras está
  * abierto.
  *
  * Va AL LADO del título (dentro de `.title-with-help`), no dentro del `<h2>` o
@@ -54,15 +55,19 @@ export function HelpTip({ label, children }: HelpTipProps) {
     }
     function onKeyDown(event: KeyboardEvent): void {
       if (event.key === 'Escape') {
+        // Dentro de una ventana (Modal), Esc cierra solo la ayuda: sin esto el
+        // navegador también cerraría la ventana con lo que se estaba llenando.
+        event.preventDefault();
+        event.stopPropagation();
         close();
       }
     }
 
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown, true);
     };
   }, [open]);
 

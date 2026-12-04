@@ -277,6 +277,18 @@ del módulo (`docs/guia/`): si cambia la regla, cambian los dos. Una sección
 dentro de la pantalla (un reporte, el total del día) puede tener además su
 propio «?».
 
+**Las ventanas (Modal) también:** `Modal` recibe `help` (y `helpLabel`, la
+pregunta: «¿Cómo se registra una entrega?») y pone el «?» en su barra de
+título. Ahí va lo que antes era un párrafo gris al pie del formulario (cómo se
+llena, qué hace cada botón). Con la ayuda abierta, Esc cierra solo la ayuda,
+no la ventana con lo que se estaba llenando.
+
+**Lo que NO va al «?»** y queda a la vista: lo que pasará al confirmar («Al
+confirmar, el stock pasará de 10 a 8»), los avisos (`alert`), los errores, los
+mensajes de lista vacía y el estado de algo («Faltan 3 unidades»). Eso es
+información para decidir, no ayuda: quien está por confirmar tiene que verlo
+sin buscarlo.
+
 Además:
 
 - **Un dato principal destacado** y el resto como detalle (Reportes: la ganancia

@@ -273,3 +273,30 @@ test('Ayuda «?» de cada pantalla: junto al título, explica los conceptos sin 
     await expect(help).toBeFocused();
   }
 });
+
+test('Ayuda «?» en una ventana: va en su barra de título y Esc cierra la ayuda, no la ventana', async ({
+  page,
+}) => {
+  await page.goto('/?config=general');
+
+  const settings = page.getByRole('dialog', { name: 'Configuración' });
+  const help = settings.getByRole('button', { name: '¿Para qué sirve General?' });
+  const bubble = page.getByRole('dialog', { name: '¿Para qué sirve General?' });
+
+  // La explicación ya no está a la vista: solo el «?».
+  await expect(settings).toBeVisible();
+  await expect(settings.getByText('encabezan el comprobante')).toHaveCount(0);
+
+  await help.click();
+  await expect(bubble).toContainText('encabezan el comprobante de venta');
+
+  // Esc cierra la ayuda y la ventana sigue abierta, con lo que se estaba llenando.
+  await page.keyboard.press('Escape');
+  await expect(bubble).toHaveCount(0);
+  await expect(settings).toBeVisible();
+  await expect(help).toBeFocused();
+
+  // Un segundo Esc ya cierra la ventana, como siempre.
+  await page.keyboard.press('Escape');
+  await expect(settings).toHaveCount(0);
+});

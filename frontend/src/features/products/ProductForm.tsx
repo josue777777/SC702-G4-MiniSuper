@@ -342,6 +342,22 @@ export function ProductForm({
           onCancel();
         }
       }}
+      helpLabel="¿Cómo funcionan las existencias?"
+      help={
+        <ul>
+          <li>
+            {mode === 'create'
+              ? 'El stock inicial queda registrado como la entrada del producto en Movimientos.'
+              : 'Si cambia las existencias, la diferencia queda registrada como un ajuste en Movimientos. Para el día a día use el «Conteo físico».'}
+          </li>
+          <li>Con un mínimo mayor que 0, el panel avisa cuando el stock llega a ese nivel.</li>
+          <li>La fecha de vencimiento activa las alertas de vencidos y por vencer.</li>
+          <li>
+            Si el producto vence, cada entrada de mercadería pide lote y fecha de vencimiento; si
+            «No vence», solo el lote.
+          </li>
+        </ul>
+      }
     >
       {missingOptions ? (
         <p className="alert alert--warning">
@@ -599,15 +615,6 @@ export function ProductForm({
               </Field>
             ) : null}
           </div>
-          <p className="muted hint">
-            {mode === 'create'
-              ? 'El stock inicial queda registrado como la entrada del producto en Movimientos.'
-              : 'Si cambia las existencias, la diferencia queda registrada como un ajuste en Movimientos. Para el día a día use el «Conteo físico».'}{' '}
-            Con un mínimo mayor que 0, el panel avisa cuando el stock llega a ese nivel (HU-08); la
-            fecha de vencimiento activa las alertas de vencidos y por vencer (HU-09). Si el producto
-            vence, cada entrada de mercadería pide lote y fecha de vencimiento; si «No vence», solo
-            el lote (HU-38).
-          </p>
         </div>
 
         <div

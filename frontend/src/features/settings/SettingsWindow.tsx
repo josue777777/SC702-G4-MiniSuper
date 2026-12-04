@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Modal } from '../../components/Modal';
 import { NavIcon } from '../../layouts/NavIcon';
 import type { NavIconName } from '../../layouts/navigation';
@@ -15,6 +16,25 @@ const TAB_INFO: Record<SettingsTab, { label: string; icon: NavIconName }> = {
   plataforma: { label: 'Plataforma', icon: 'settings' },
   usuarios: { label: 'Usuarios', icon: 'users' },
   apariencia: { label: 'Apariencia', icon: 'user' },
+};
+
+/**
+ * La ayuda «?» de cada pestaña (docs/PANTALLAS.md, regla 8). Usuarios y
+ * Apariencia ya lo dicen en una línea a la vista.
+ */
+const TAB_HELP: Partial<Record<SettingsTab, ReactNode>> = {
+  general: (
+    <p>
+      Estos datos encabezan el comprobante de venta y el nombre se muestra en el menú, debajo del
+      nombre del sistema.
+    </p>
+  ),
+  plataforma: (
+    <p>
+      El nombre del sistema lo ven todos los negocios en el inicio de sesión y en el menú; cada
+      negocio muestra su propio nombre y logo debajo.
+    </p>
+  ),
 };
 
 interface SettingsWindowProps {
@@ -40,7 +60,13 @@ export function SettingsWindow({ tab, onTabChange, onClose }: SettingsWindowProp
   const permission = TAB_PERMISSION[tab];
 
   return (
-    <Modal title="Configuración" onClose={onClose} size="wide">
+    <Modal
+      title="Configuración"
+      onClose={onClose}
+      size="wide"
+      helpLabel={`¿Para qué sirve ${TAB_INFO[tab].label}?`}
+      help={TAB_HELP[tab]}
+    >
       <div className="tabs" role="tablist" aria-label="Secciones de la configuración">
         {tabs.map((item) => (
           <button
