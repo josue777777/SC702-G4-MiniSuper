@@ -3370,6 +3370,12 @@ tr.print-only-row {
   box-shadow: none;
 }
 
+/* Dentro de una tarjeta (Historial de ventas, Historial de pedidos), el panel
+   deja aire antes de los totales o de la tabla. */
+.card > .filter-bar {
+  margin-bottom: 14px;
+}
+
 .filter-bar__row {
   display: flex;
   flex-wrap: wrap;
@@ -3424,6 +3430,21 @@ fieldset.filter-bar__field {
   background: #fff;
   font-family: inherit;
   font-size: 0.92rem;
+}
+
+/* Una lista no se ensancha hasta su opción más larga (un proveedor con nombre
+   largo empujaría los demás filtros a otra fila); el buscador tampoco ocupa
+   media fila. */
+.filter-bar__field select {
+  max-width: 200px;
+}
+
+.filter-bar__field--wide select {
+  max-width: 260px;
+}
+
+.filter-bar__field input[type='search'] {
+  width: 220px;
 }
 
 .filter-bar__field input:focus-visible,

@@ -9,6 +9,8 @@ compras por cliente). Volver al [índice de la guía](README.md).
   efectivo, tarjeta o fiado y entregar el comprobante (HU-16 a HU-18, HU-34).
 - **Historial del día** (Ventas › Historial del día): las ventas de un día, filtradas
   por método de pago (HU-20), con las mismas piezas que Pedidos y Proveedores:
+  - filtros (día y método de pago) en el mismo panel que Reportes (`FilterField`),
+    con «Al día» / «Actualizando…» y «↻ Actualizar» a la derecha;
   - columnas en orden: N.º, hora, cliente, productos, pago, estado (insignia con su
     palabra: «Completada», «Con devolución», «Devuelta», «Anulada») y total (si cambió,
     debajo «de ₡X», el original);

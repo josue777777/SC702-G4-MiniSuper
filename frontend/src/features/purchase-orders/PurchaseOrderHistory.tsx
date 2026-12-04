@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FilterField } from '../../components/FilterBar';
 import { Pagination } from '../../components/Pagination';
 import { usePagination } from '../../components/use-pagination';
 import type { PurchaseOrderSummary } from '../../types/purchase-orders';
@@ -32,7 +33,10 @@ interface PurchaseOrderHistoryProps {
  * pedido, del más reciente al más antiguo, en páginas de 15 (`DEFAULT_PAGE_SIZE`). Se filtra por
  * proveedor (lo pide el servidor), por estado (también «con carga pendiente»,
  * HU-38), por período y con un buscador (PED-0007, factura, proveedor o
- * producto). Los filtros se aplican solos, al cambiarlos.
+ * producto). Los filtros se aplican solos, al cambiarlos, y van en el mismo
+ * panel que Reportes (`FilterField`): etiqueta arriba de cada campo y, a la
+ * derecha, «Limpiar filtros». Sin «Al día»: se filtra en el navegador, al
+ * instante, así que no hay una consulta que esperar.
  */
 export function PurchaseOrderHistory({
   orders,
@@ -64,68 +68,79 @@ export function PurchaseOrderHistory({
         ) : null}
       </header>
 
-      <div className="row-actions" role="search" aria-label="Filtros del historial de pedidos">
-        <label className="toolbar__filter">
-          <span>Buscar</span>
-          <input
-            type="search"
-            value={filters.search}
-            maxLength={60}
-            placeholder="PED-0007, factura, producto…"
-            aria-label="Buscar pedido por número, factura, proveedor o producto"
-            onChange={(event) => set('search', event.target.value)}
-          />
-        </label>
-        <label className="toolbar__filter">
-          <span>Proveedor</span>
-          <select value={filter} onChange={(event) => onFilterChange(event.target.value)}>
-            <option value="">Todos</option>
-            {suppliers.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="toolbar__filter">
-          <span>Estado</span>
-          <select
-            value={filters.status}
-            onChange={(event) => set('status', event.target.value as OrderStatusFilter)}
-          >
-            <option value="">Todos</option>
-            {(Object.keys(STATUS_FILTER_LABELS) as Exclude<OrderStatusFilter, ''>[]).map(
-              (status) => (
-                <option key={status} value={status}>
-                  {STATUS_FILTER_LABELS[status]}
+      <div className="filter-bar card" role="search" aria-label="Filtros del historial de pedidos">
+        <div className="filter-bar__row">
+          <FilterField id="orders-search" label="Buscar" wide>
+            <input
+              id="orders-search"
+              type="search"
+              value={filters.search}
+              maxLength={60}
+              placeholder="PED-0007, factura, producto…"
+              aria-label="Buscar pedido por número, factura, proveedor o producto"
+              onChange={(event) => set('search', event.target.value)}
+            />
+          </FilterField>
+          <FilterField id="orders-supplier" label="Proveedor">
+            <select
+              id="orders-supplier"
+              value={filter}
+              onChange={(event) => onFilterChange(event.target.value)}
+            >
+              <option value="">Todos</option>
+              {suppliers.map((supplier) => (
+                <option key={supplier.id} value={supplier.id}>
+                  {supplier.name}
                 </option>
-              ),
-            )}
-          </select>
-        </label>
-        <label className="toolbar__filter">
-          <span>Desde</span>
-          <input
-            type="date"
-            value={filters.from}
-            max={filters.to === '' ? undefined : filters.to}
-            onChange={(event) => set('from', event.target.value)}
-          />
-        </label>
-        <label className="toolbar__filter">
-          <span>Hasta</span>
-          <input
-            type="date"
-            value={filters.to}
-            min={filters.from === '' ? undefined : filters.from}
-            onChange={(event) => set('to', event.target.value)}
-          />
-        </label>
-        {filtered ? (
-          <button type="button" className="button" onClick={() => setFilters(EMPTY_ORDER_FILTERS)}>
-            Limpiar filtros
-          </button>
-        ) : null}
+              ))}
+            </select>
+          </FilterField>
+          <FilterField id="orders-status" label="Estado">
+            <select
+              id="orders-status"
+              value={filters.status}
+              onChange={(event) => set('status', event.target.value as OrderStatusFilter)}
+            >
+              <option value="">Todos</option>
+              {(Object.keys(STATUS_FILTER_LABELS) as Exclude<OrderStatusFilter, ''>[]).map(
+                (status) => (
+                  <option key={status} value={status}>
+                    {STATUS_FILTER_LABELS[status]}
+                  </option>
+                ),
+              )}
+            </select>
+          </FilterField>
+          <FilterField id="orders-from" label="Desde">
+            <input
+              id="orders-from"
+              type="date"
+              value={filters.from}
+              max={filters.to === '' ? undefined : filters.to}
+              onChange={(event) => set('from', event.target.value)}
+            />
+          </FilterField>
+          <FilterField id="orders-to" label="Hasta">
+            <input
+              id="orders-to"
+              type="date"
+              value={filters.to}
+              min={filters.from === '' ? undefined : filters.from}
+              onChange={(event) => set('to', event.target.value)}
+            />
+          </FilterField>
+          <div className="filter-bar__end">
+            {filtered ? (
+              <button
+                type="button"
+                className="button"
+                onClick={() => setFilters(EMPTY_ORDER_FILTERS)}
+              >
+                Limpiar filtros
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       {orders.length > 0 && visible.length === 0 ? (

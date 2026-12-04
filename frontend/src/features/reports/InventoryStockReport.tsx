@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FilterStatus } from '../../components/FilterBar';
 import { ApiError } from '../../services/api-client';
 import { productsService } from '../../services/products.service';
 import { reportsService } from '../../services/reports.service';
@@ -280,19 +281,12 @@ export function InventoryStockReport({ initialCategoryId }: InventoryStockReport
           </fieldset>
 
           <div className="filter-bar__end">
-            <span
-              className={`filter-bar__status filter-bar__status--${
+            <FilterStatus
+              sync={
                 view.phase === 'loading' ? 'pending' : view.phase === 'failed' ? 'invalid' : 'done'
-              }`}
-              aria-live="polite"
-              data-report-sync={view.phase === 'loading' ? 'pending' : 'done'}
-            >
-              {view.phase === 'loading'
-                ? 'Actualizando…'
-                : view.phase === 'failed'
-                  ? 'No se pudo actualizar'
-                  : 'Al día'}
-            </span>
+              }
+              invalidText="No se pudo actualizar"
+            />
           </div>
         </div>
       </form>
