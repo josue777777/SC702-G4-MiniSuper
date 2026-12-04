@@ -1,6 +1,12 @@
+/** Validación de altas de clientes e historial paginado (HU-18, HU-36). */
 import { z } from 'zod';
 
-/** Esquemas Zod del cliente básico que HU-18 necesita para fiar. */
+/** Esquemas Zod de clientes, fiados e historial de compras (HU-18, HU-36). */
+
+const MAX_PAGE = 1_000_000;
+
+/** Historial dentro de una ventana: cuatro compras por página. */
+export const CUSTOMER_HISTORY_PAGE_SIZE = 4;
 
 export const createCustomerSchema = z.object({
   name: z
@@ -17,3 +23,22 @@ export const createCustomerSchema = z.object({
 });
 
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
+
+/** Query de `GET /api/customers/:id/history`; el negocio nunca viene del cliente. */
+export const customerHistoryQuerySchema = z
+  .object({
+    type: z
+      .enum(['CASH', 'CREDIT_PENDING', 'CREDIT_SETTLED'])
+      .optional()
+      .or(z.literal(''))
+      .transform((value) => (value === '' ? undefined : value)),
+    page: z.coerce
+      .number({ error: 'La página debe ser un número.' })
+      .int('La página debe ser un número entero.')
+      .min(1, 'La página mínima es 1.')
+      .max(MAX_PAGE, `La página máxima es ${MAX_PAGE}.`)
+      .default(1),
+  })
+  .strict();
+
+export type CustomerHistoryQueryInput = z.infer<typeof customerHistoryQuerySchema>;

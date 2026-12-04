@@ -1,7 +1,7 @@
 # Ventas y clientes
 
-Historias: HU-16 a HU-18, HU-20, HU-34, HU-35, HU-36 y HU-37 (abonos a fiados: HU-19,
-en curso). Volver al [índice de la guía](README.md).
+Historias: HU-16 a HU-20, HU-34 a HU-37 (HU-19: abonos a fiados; HU-36: historial de
+compras por cliente). Volver al [índice de la guía](README.md).
 
 ## 1. Qué hace
 
@@ -9,6 +9,8 @@ en curso). Volver al [índice de la guía](README.md).
   efectivo, tarjeta o fiado y entregar el comprobante (HU-16 a HU-18, HU-34).
 - **Historial del día** (Ventas › Historial del día): las ventas de un día, filtradas
   por método de pago (HU-20), con las mismas piezas que Pedidos y Proveedores:
+  - filtros (día y método de pago) en el mismo panel que Reportes (`FilterField`),
+    con «Al día» / «Actualizando…» y «↻ Actualizar» a la derecha;
   - columnas en orden: N.º, hora, cliente, productos, pago, estado (insignia con su
     palabra: «Completada», «Con devolución», «Devuelta», «Anulada») y total (si cambió,
     debajo «de ₡X», el original);
@@ -20,7 +22,25 @@ en curso). Volver al [índice de la guía](README.md).
 - **Devolver o anular** una venta (HU-35): desde «Ver venta» › «Anular o devolver»
   (se decide viendo la venta completa); devuelve las unidades al stock y deja
   constancia.
-- **Clientes**: el cliente al que se le fía y su saldo (HU-18, HU-36).
+- **Clientes** (HU-18, HU-19): lista paginada con buscador y «+ Nuevo cliente». Cada fila
+  muestra la deuda y tres acciones a la vista:
+  - **Registrar abono**: abre el formulario (monto, fecha, nota y a qué fiado se aplica).
+    Antes de confirmar muestra la deuda, el nuevo saldo y a qué fiados se aplicará; si el
+    pago supera la deuda lo advierte con la diferencia y no deja confirmar. Se apaga, con
+    «Este cliente no tiene deuda.», si el cliente no debe nada. «Cancelar» vuelve a la lista.
+  - **Ver cuenta**: una ventana con la deuda, lo abonado y los fiados (los que se deben
+    primero; cada uno con lo abonado, lo pendiente y su estado: Pendiente, Pago parcial o
+    Saldado) y el historial de abonos, ambos de 4 en 4. Desde ahí también se registra el
+    abono, y «Cancelar» vuelve a la cuenta.
+  - **Ver historial** (HU-36): una ventana con todas las compras relacionadas al cliente,
+    distinguiendo contado, fiados pendientes (incluidos los pagos parciales) y fiados
+    pagados. La tabla va de la compra más reciente a la más antigua, de 4 en 4 en el
+    servidor; los productos adicionales abren su ventana «+N más» y «Ver venta» abre el
+    detalle reutilizado del historial del día. Si no tiene compras, se indica
+    «Este cliente no tiene compras registradas».
+  Tras un abono el saldo se actualiza solo, sin recargar la página.
+  La caja permite asociar opcionalmente un cliente a las compras al contado, sin cambiar
+  el cobro; para los fiados el cliente sigue siendo obligatorio.
 - **Inicio**: «Lo urgente hoy» (como mucho tres urgencias con su acción) y el resumen
   de ventas de hoy (HU-37). La barra de comandos `Ctrl + K` está en todas las pantallas.
 
@@ -74,6 +94,65 @@ las unidades».
 | `GET /api/sales/:id` | Una venta con sus líneas (detalle y reimpresión del comprobante) |
 | `POST /api/sales/:id/adjustments` | Devolver productos o anular la venta (HU-35) |
 | `GET /api/customers` · `POST` | Clientes activos con su saldo · crear cliente (nombre y teléfono) |
+| `GET /api/customers/:id/credit` | Deuda del cliente y sus fiados, cada uno con lo abonado y lo pendiente (HU-19) |
+| `GET /api/customers/:id/payments?page=&pageSize=` | Una página del historial de abonos, del más reciente al más antiguo (HU-19) |
+| `POST /api/customers/:id/payments` | Registrar un abono; reparte entre los fiados más antiguos o a uno elegido (HU-19) |
+| `GET /api/customers/:id/history?type=&page=` | Historial de compras; `type` separa contado, fiados pendientes o pagados, 4 por página (HU-36) |
+
+### Registrar un abono (HU-19)
+
+En Clientes, el botón «Registrar abono» de la fila del cliente (o el de «Ver cuenta») abre
+el formulario: monto, fecha (hoy por defecto, nunca futura), nota y a qué se aplica (los
+fiados más antiguos primero, o uno elegido).
+
+```text
+Entrada   PaymentModal.tsx: { idempotencyKey, amount, paymentDate, notes?, saleId? }
+   │      (antes de confirmar: deuda, nuevo saldo, a qué fiados va; si supera la deuda,
+   │       avisa la diferencia y no deja confirmar)
+   ▼  POST /api/customers/:id/payments
+routes/customers.routes.ts → controllers/credit.controller.ts (valida con Zod)
+   ▼
+services/credit.service.ts → registerPayment()   fecha válida · huella de lo pedido
+   ▼
+repositories/credit.repository.ts → recordPayment(), en UNA transacción:
+   │   bloquea al cliente y sus fiados (FOR UPDATE) y vuelve a leer ventas y abonos
+   │   services/credit.ts → decidePayment(): reparte FIFO o al fiado elegido;
+   │                        más de lo adeudado → 409, no se guarda nada
+   │   CreditPaymentOperation (el abono tal como se hizo) + un CreditPayment por fiado
+   ▼
+Responde  201 { payment, credit (deuda actualizada), replayed: false }
+          200 con replayed: true si esa llave ya estaba guardada con los mismos datos
+```
+
+- **Liquidación.** Un fiado queda «Saldado» cuando lo abonado cubre su importe vigente
+  (ya descontadas las devoluciones de HU-35); la cuenta, cuando la deuda llega a cero.
+  Un pago exacto la salda.
+- **Idempotencia.** Cada intento lleva su llave (`newKey()` de `use-pos.ts`): un doble
+  clic o un reintento con la misma llave no cobra dos veces; la misma llave con otro
+  monto se rechaza (409). Cambiar lo escrito en el formulario genera una llave nueva.
+- **Saldo.** No se guarda: es ventas a crédito vigentes − abonos. Tras el abono, la lista
+  y la cuenta vuelven a pedirlo al servidor, sin recargar la página.
+- **Consultas.** `GET /api/customers/:id/credit` (deuda y fiados) y
+  `GET /api/customers/:id/payments?page=&pageSize=` (historial, 4 por página por defecto).
+  Todo con el permiso `customers` y el negocio de la sesión.
+
+### Historial de compras por cliente (HU-36)
+
+La búsqueda existente de Clientes elige a la persona; «Ver historial» abre una ventana
+con `GET /api/customers/:id/history?type=&page=`. El permiso `customers` se valida en el
+servidor y tanto el cliente como sus ventas se filtran por el negocio de la sesión. Un
+cliente inexistente o de otro negocio responde 404.
+
+El servidor devuelve cuatro filas por página y las ordena por `createdAt desc, id desc`;
+el filtro `type` también cuenta y página solo las compras de la categoría pedida:
+`CASH` incluye efectivo y tarjeta, `CREDIT_PENDING` incluye fiados sin liquidar (también
+parciales) y `CREDIT_SETTLED` los que ya no tienen saldo. Cada fila conserva los importes
+del momento de la venta, el estado de la venta y, para un fiado, los importes abonado y
+pendiente. Los abonos se agregan por la venta de la página, sin cargar todo el historial.
+
+El pago contado puede asociarse opcionalmente a un cliente en la caja. El fiado mantiene
+su regla: requiere un cliente activo. Las ventas al contado sin cliente elegido siguen
+funcionando igual y no aparecen en la ficha de ningún cliente.
 
 ### Devolver o anular (HU-35)
 
@@ -93,10 +172,14 @@ pages/SalesPage.tsx                 pestañas «Caja» e «Historial del día»
   ├─ ScannerBar.tsx / barcode-scanner.ts   el lector de código de barras
   ├─ CartTable.tsx / cart.ts        el carrito y sus cálculos
   ├─ CheckoutPanel.tsx / cash-suggestions.ts   cobro y montos rápidos
-  ├─ CustomerPicker.tsx             elegir o crear el cliente del fiado
+  ├─ CustomerPicker.tsx             cliente requerido para fiar u opcional al contado (HU-36)
   ├─ ReceiptModal.tsx / SaleReceipt.tsx       comprobante para imprimir
   └─ SalesHistory.tsx / SaleProductsModal.tsx / SaleDetailModal.tsx / SaleAdjustmentModal.tsx
-pages/CustomersPage.tsx → features/customers/CustomersSection.tsx
+pages/CustomersPage.tsx → features/customers/CustomersSection.tsx   lista, acciones por fila, ventanas
+  ├─ CustomerHistoryModal.tsx   historial de compras (4 por página, filtrado en servidor)
+  ├─ CustomerAccountModal.tsx / PaymentHistory.tsx   la cuenta (fiados de 4 en 4) y el historial pedido al servidor
+  ├─ CustomerPaymentFlow.tsx / PaymentModal.tsx      el formulario de abono (el mismo desde la fila y desde la cuenta)
+  └─ use-customer-credit.ts / payment-preview.ts     la deuda del servidor y la vista previa del abono
 pages/DashboardPage.tsx → features/dashboard/
   ├─ use-dashboard.ts          alertas, facturas sin cargar, pedidos y ventas del día (cada 15 s)
   ├─ dashboard-urgencies.ts    arma y ordena las urgencias (sin React)
@@ -147,10 +230,18 @@ El total exacto y el total redondeado hacia arriba a cada billete (₡1 000, ₡
 Total ₡3 900 → ₡3 900 · ₡4 000 · ₡5 000 · ₡10 000
 ```
 
-### Saldo del cliente (`creditBalance`)
+### Saldo del cliente y reparto de un abono (`creditBalance`, `services/credit.ts`)
 
 ```text
 Saldo = ventas a crédito − abonos = ₡12 000,00 − ₡5 000,00 = ₡7 000,00
+```
+
+Un abono se reparte entre los fiados más antiguos primero (o va al fiado elegido), y nunca puede
+superar la deuda:
+
+```text
+Fiados pendientes: #12 ₡6 000 y #15 ₡3 000        Abono: ₡7 000
+→ #12 recibe ₡6 000 (saldado) y #15 recibe ₡1 000 (le quedan ₡2 000)
 ```
 
 ### Lector de código de barras (`WedgeBuffer`, `hasValidGtinCheckDigit`)
@@ -159,6 +250,11 @@ Saldo = ventas a crédito − abonos = ₡12 000,00 − ₡5 000,00 = ₡7 000,0
   más; una persona tecleando es más lenta y no dispara la búsqueda.
 - Un código de 8, 12, 13 o 14 dígitos se revisa con el dígito de control (mismo
   cálculo de pesos 1 y 3 que en [Productos e inventario](productos-e-inventario.md)).
+- **Cola de lecturas** (`scan` en `use-pos.ts`): cada lectura espera a la anterior
+  y se agrega en el orden en que se leyó. El campo y el Enter siguen activos
+  mientras se busca («Buscando…»), así que escanear rápido o con la red lenta no
+  pierde productos. Mientras quede una lectura en cola no se puede finalizar la
+  venta: el producto que falta entraría a la siguiente.
 
 ### Día del negocio (`getDailyHistory`, `getDailySummary`)
 
@@ -187,9 +283,15 @@ además algo vence en 5 días, aparece «Ver todo (4)».
 | «Stock insuficiente: otra venta se llevó las unidades» | `sales.repository.ts` (`createSale`): otra caja vendió primero |
 | La venta se registró dos veces | La llave de idempotencia en `use-pos.ts` (debe ser la misma en el reintento) |
 | El lector no agrega el producto | `barcode-scanner.ts` (¿el foco está en un campo de texto?) y `GET /api/sales/lookup` |
+| Un producto escaneado rápido no entró | La cola de lecturas en `use-pos.ts` (`scan`); el botón «Agregar» nunca se deshabilita, porque con el botón por omisión deshabilitado el navegador ignora el Enter |
 | El total del día no coincide con el historial | El rango de fechas en `sales.service.ts` (UTC−6) |
 | El saldo del cliente no cuadra | `customers.repository.ts` (`getCreditTotals`) y las devoluciones de ventas a crédito |
+| No encuentro cómo registrar un abono | Clientes › botón «Registrar abono» en la fila del cliente (apagado si no debe nada) |
+| «El pago supera la deuda pendiente» | Es la regla de HU-19: no hay saldos a favor. `credit.ts` (`decidePayment`) y la vista previa en `payment-preview.ts` |
+| El abono se registró dos veces | La llave de idempotencia de `PaymentModal.tsx` y `CreditRepository.recordPayment` (una transacción por abono) |
 | No se puede devolver una venta | Ya está anulada o devuelta del todo: `adjustSale` |
+| No aparece una compra al contado en el historial del cliente | Revisar que se haya elegido el cliente opcional en la caja y que la venta guarde `customerId` |
 
-Pruebas: `backend/src/**/sales*.test.ts`, `sales-history.service.test.ts` y
-`e2e/tests/hu-16-17-18-ventas.spec.ts`, `hu-20-…`, `hu-34-…`.
+Pruebas: `backend/src/**/sales*.test.ts`, `sales-history.service.test.ts`,
+`credit*.test.ts` y `e2e/tests/hu-16-17-18-ventas.spec.ts`, `hu-19-…`, `hu-20-…`,
+`hu-34-…`, `hu-36-historial-cliente.spec.ts`.

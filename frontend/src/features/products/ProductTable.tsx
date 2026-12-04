@@ -150,8 +150,8 @@ export function ProductTable({
                   onDoubleClick={() => onOpen(product)}
                   onKeyDown={(event) => handleKeyDown(event, product)}
                 >
-                  <td>{product.code}</td>
-                  <td>{product.barcode ?? '—'}</td>
+                  <td className="table__code">{product.code}</td>
+                  <td className="table__code">{product.barcode ?? '—'}</td>
                   <td>
                     {product.name}
                     {/*

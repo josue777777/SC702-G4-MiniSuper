@@ -185,7 +185,7 @@ export function PurchaseOrderDetail({
                   key={item.productId}
                   className={onPage.has(item.productId) ? undefined : 'print-only-row'}
                 >
-                  <td>{item.productCode}</td>
+                  <td className="table__code">{item.productCode}</td>
                   <td>{item.productName}</td>
                   <td className="table__number">{item.quantity}</td>
                   <td className="table__number">
@@ -268,7 +268,7 @@ export function PurchaseOrderDetail({
                     <td>
                       <strong>{receipt.invoiceNumber}</strong>
                     </td>
-                    <td>{formatDateOnly(receipt.receivedOn)}</td>
+                    <td className="table__code">{formatDateOnly(receipt.receivedOn)}</td>
                     <td>
                       {receipt.items
                         .map((item) => `${item.productName} × ${item.quantity}`)

@@ -39,7 +39,7 @@ export function SaleProductsModal({ saleNumber, items, onClose }: SaleProductsMo
           <tbody>
             {pages.pageItems.map((item) => (
               <tr key={item.id}>
-                <td>{item.code}</td>
+                <td className="table__code">{item.code}</td>
                 <td>{item.name}</td>
                 <td className="table__number">{item.quantity}</td>
                 <td className="table__number">

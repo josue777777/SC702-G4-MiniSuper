@@ -69,10 +69,10 @@ export function MovementsTable<T extends KardexMovement>({
 
               return (
                 <tr key={movement.id}>
-                  <td>{formatMovementDate(movement.createdAt)}</td>
+                  <td className="table__code">{formatMovementDate(movement.createdAt)}</td>
                   {product === undefined ? null : (
                     <>
-                      <td>
+                      <td className="table__code">
                         <Link
                           to={`/movimientos?productId=${encodeURIComponent(product.id)}`}
                           aria-label={`Ver movimientos de ${product.code} ${product.name}`}
@@ -110,7 +110,7 @@ export function MovementsTable<T extends KardexMovement>({
                       </>
                     )}
                   </td>
-                  <td>{movement.document ?? '—'}</td>
+                  <td className="table__code">{movement.document ?? '—'}</td>
                   <td className="table__number">
                     <FlowAmount value={movement.entry} direction="in" />
                   </td>

@@ -360,43 +360,47 @@ export function ProductsSection({
             ))}
           </select>
         </label>
-        {tools}
-        {/* El reporte vive en Reportes (con PDF, Excel y personalización); abre su categoría. */}
-        {can('reports.inventory') ? (
-          <button
-            type="button"
-            className="button button--tool"
-            onClick={() =>
-              navigate(
-                categoryFilter === ''
-                  ? '/reports?reporte=inventario'
-                  : `/reports?reporte=inventario&categoria=${encodeURIComponent(categoryFilter)}`,
-              )
-            }
-          >
-            🖨 Reporte de inventario
-          </button>
-        ) : null}
-        {/*
+        {/* Las herramientas van juntas: si no caben al lado del buscador, bajan
+            todas a la segunda fila (nunca una sola suelta). */}
+        <div className="toolbar__actions">
+          {tools}
+          {/* El reporte vive en Reportes (con PDF, Excel y personalización); abre su categoría. */}
+          {can('reports.inventory') ? (
+            <button
+              type="button"
+              className="button button--tool"
+              onClick={() =>
+                navigate(
+                  categoryFilter === ''
+                    ? '/reports?reporte=inventario'
+                    : `/reports?reporte=inventario&categoria=${encodeURIComponent(categoryFilter)}`,
+                )
+              }
+            >
+              🖨 Reporte de inventario
+            </button>
+          ) : null}
+          {/*
           HU-07: etiquetas de VARIOS productos (buscar y poner cantidades). La de un
           producto ya elegido se imprime desde «Ver código», que trabaja solo con él.
         */}
-        <button
-          type="button"
-          className="button button--tool"
-          onClick={() => setLabelScope({ kind: 'catalog' })}
-          disabled={phase !== 'ready'}
-        >
-          🏷 Etiquetas
-        </button>
-        <button
-          type="button"
-          className="button button--tool"
-          onClick={() => void catalogExport.exportCatalog(categoryFilter)}
-          disabled={phase !== 'ready' || catalogExport.exporting}
-        >
-          {catalogExport.exporting ? 'Exportando…' : '⭳ Exportar a Excel'}
-        </button>
+          <button
+            type="button"
+            className="button button--tool"
+            onClick={() => setLabelScope({ kind: 'catalog' })}
+            disabled={phase !== 'ready'}
+          >
+            🏷 Etiquetas
+          </button>
+          <button
+            type="button"
+            className="button button--tool"
+            onClick={() => void catalogExport.exportCatalog(categoryFilter)}
+            disabled={phase !== 'ready' || catalogExport.exporting}
+          >
+            {catalogExport.exporting ? 'Exportando…' : '⭳ Exportar a Excel'}
+          </button>
+        </div>
       </div>
 
       {catalogExport.notice === null ? null : (

@@ -19,6 +19,10 @@ export const SCANNER_INPUT_ID = 'pos-code';
  * Enter; también se puede escribir a mano como contingencia. El campo recupera el
  * foco después de cada lectura para escanear producto tras producto.
  *
+ * Se puede seguir escaneando mientras se busca el producto anterior: cada
+ * lectura entra en una cola y se agrega en el orden en que se leyó (nunca se
+ * pierde un producto por escanear rápido o por una red lenta).
+ *
  * Es lo primero que se ve en la caja: grande, con el ícono del código de barras
  * y el estado del lector, como en un punto de venta. El resultado de cada
  * lectura aparece en esa misma línea, debajo del campo: así el carrito no se
@@ -55,10 +59,13 @@ export function ScannerBar({ busy, notice, onScan, onSearch }: ScannerBarProps) 
           value={code}
           maxLength={64}
           autoComplete="off"
-          placeholder="Escanee o escriba el código y presione Enter"
+          placeholder="Escanee o escriba el código"
           onChange={(event) => setCode(event.target.value)}
         />
-        <button type="submit" className="button button--dark" disabled={busy}>
+        {/* Nunca deshabilitado: con el botón por omisión deshabilitado el navegador
+            ignora el Enter y se perdería la lectura siguiente (las lecturas van
+            en cola en usePos). */}
+        <button type="submit" className="button button--dark" aria-busy={busy}>
           {busy ? 'Buscando…' : 'Agregar'}
         </button>
         <button

@@ -123,7 +123,7 @@ apiRouter.use(
   requirePermission('reports.inventory'),
   countsReportRouter,
 ); // HU-10: conteos físicos del período (Reportes › Conteos)
-apiRouter.use('/customers', ...businessRequired, requirePermission('customers'), customersRouter); // HU-18, HU-36
+apiRouter.use('/customers', ...businessRequired, requirePermission('customers'), customersRouter); // HU-18, HU-19, HU-36
 apiRouter.use('/suppliers', ...businessRequired, requirePermission('purchasing'), suppliersRouter); // HU-21
 apiRouter.use(
   '/purchase-orders',

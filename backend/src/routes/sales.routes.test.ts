@@ -1,3 +1,4 @@
+/** Pruebas de rutas de ventas, pagos y asociación opcional del cliente. */
 import { randomUUID } from 'node:crypto';
 import express from 'express';
 import request from 'supertest';
@@ -604,14 +605,19 @@ describe('POST /api/sales — fiado (HU-18)', () => {
     expect(second.body.data.customerBalance).toBe('5299.50');
   });
 
-  it('el cliente no se admite en ventas que no son a crédito', async () => {
+  it('asocia opcionalmente un cliente a ventas al contado y valida que esté activo', async () => {
     const { app } = buildApp();
 
     const response = await request(app)
       .post('/api/sales')
       .send(body({ paymentMethod: 'CARD', customerId: CUSTOMER_ID }));
+    const inactive = await request(app)
+      .post('/api/sales')
+      .send(body({ paymentMethod: 'CARD', customerId: INACTIVE_CUSTOMER_ID }));
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(201);
+    expect(response.body.data.customer).toEqual({ id: CUSTOMER_ID, name: 'Doña Marta' });
+    expect(inactive.status).toBe(409);
   });
 });
 

@@ -217,7 +217,7 @@ export function SupplierForm({
 
                       return (
                         <tr key={row.productId}>
-                          <td>{product?.code ?? '—'}</td>
+                          <td className="table__code">{product?.code ?? '—'}</td>
                           <td>{name}</td>
                           <td className="table__number">
                             <input

@@ -644,6 +644,18 @@ code {
   margin-bottom: 14px;
 }
 
+/* Grupo de herramientas de una barra (Conteo físico, Reporte, Etiquetas,
+   Exportar…): se mueven juntas a la segunda fila si no caben, alineadas a la
+   derecha como el resto de la barra. */
+.toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .toolbar__search {
   display: flex;
   align-items: center;
@@ -949,6 +961,13 @@ code {
 /* `.table .x` para ganarle a `.table th/td`, que alinea a la izquierda */
 .table .table__number {
   text-align: right;
+  white-space: nowrap;
+}
+
+/* Códigos, números de documento y fechas: en una sola línea (PED-0001, CND-026,
+   «3/12/26, 2:30 p. m.»). Partidos en dos se leen mal; si no caben, la tabla
+   hace scroll dentro de `.table-wrapper`. */
+.table .table__code {
   white-space: nowrap;
 }
 
@@ -3268,6 +3287,70 @@ tr.print-only-row {
   letter-spacing: 0.02em;
 }
 
+/* --- Cuenta del cliente y abonos (HU-19) ---------------------------------- */
+.customers-search {
+  width: 100%;
+  max-width: 520px;
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.payment-target {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.payment-target legend {
+  padding: 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.payment-target > label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.payment-summary {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #f8fbff;
+}
+
+.payment-summary h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.payment-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.payment-summary dt {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.payment-summary dd {
+  margin: 2px 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Reportes gestionables (HU-40): filtros, acciones y personalización ---- */
 .reports .tabs__panel {
   display: grid;
@@ -3285,6 +3368,12 @@ tr.print-only-row {
   background: var(--color-bg);
   border: 1px solid var(--color-border);
   box-shadow: none;
+}
+
+/* Dentro de una tarjeta (Historial de ventas, Historial de pedidos), el panel
+   deja aire antes de los totales o de la tabla. */
+.card > .filter-bar {
+  margin-bottom: 14px;
 }
 
 .filter-bar__row {
@@ -3341,6 +3430,21 @@ fieldset.filter-bar__field {
   background: #fff;
   font-family: inherit;
   font-size: 0.92rem;
+}
+
+/* Una lista no se ensancha hasta su opción más larga (un proveedor con nombre
+   largo empujaría los demás filtros a otra fila); el buscador tampoco ocupa
+   media fila. */
+.filter-bar__field select {
+  max-width: 200px;
+}
+
+.filter-bar__field--wide select {
+  max-width: 260px;
+}
+
+.filter-bar__field input[type='search'] {
+  width: 220px;
 }
 
 .filter-bar__field input:focus-visible,

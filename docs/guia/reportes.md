@@ -42,7 +42,9 @@ routes/reports.routes.ts → controllers/reports.controller.ts
    │   valida con validators/reports.validator.ts (máximo 366 días, desde ≤ hasta)
    ▼
 services/reports.service.ts → sales() · profits() · topProducts() · customerDebts()
-   │   1. loadSales: ventas del período (días de Costa Rica), sin las anuladas
+   │   1. loadSales: ventas del período (días de Costa Rica), sin las anuladas;
+   │      el repositorio lee primero los ids y el detalle en bloques de 4 000
+   │      (PostgreSQL acepta como máximo 32 767 parámetros por consulta)
    │   2. reports.lines.ts: cada línea con lo vendido MENOS lo devuelto
    │   3. arma { summary, charts, rows, filters, notices }
    ▼
@@ -155,6 +157,7 @@ miércoles 2026-11-04: «Esta semana» = 2026-11-02 a 2026-11-04; «Últimos 7 d
 | Una venta a crédito no aparece en Ganancias | `isCreditSaleCollected` (`reports.lines.ts`): aún no está cobrada |
 | La ganancia sale muy alta | Productos con costo ₡0: el aviso del reporte los lista |
 | Una venta antigua sale en otra categoría | Esperado: la categoría es la ACTUAL del producto (aviso del reporte) |
+| Error 500 en un reporte largo con muchas ventas (Prisma P2029) | `reports.repository.ts` (`SALES_PER_QUERY`): el detalle se lee por bloques; ningún `findMany` debe recibir miles de ids de una vez |
 | «El rango no puede superar 366 días» | `validators/reports.validator.ts` (`MAX_REPORT_DAYS`) |
 | El Excel no coincide con la pantalla | `utils/reports-xlsx.ts` (usa el mismo `ReportResult`) |
 | El PDF imprime el menú | `report-preferences.ts` (`printReport`) y los estilos `@media print` |

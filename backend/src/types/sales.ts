@@ -1,5 +1,6 @@
 /**
- * Contratos de ventas, método de pago y fiado (HU-16, HU-17, HU-18).
+ * Contratos de ventas, método de pago, fiado e historial por cliente (HU-16 a
+ * HU-20 y HU-36).
  * El frontend mantiene su copia en `frontend/src/types/sales.ts`.
  *
  * Dinero: cadenas con dos decimales (`"1500.00"`), como en `types/products.ts`.
@@ -111,6 +112,35 @@ export interface DailySalesHistoryDto {
   day: { saleCount: number; originalTotal: MoneyString; total: MoneyString };
 }
 
+export type CustomerHistoryType = 'CASH' | 'CREDIT_PENDING' | 'CREDIT_SETTLED';
+
+export interface CustomerHistoryQuery {
+  type?: CustomerHistoryType;
+  page: number;
+}
+
+export interface CustomerHistoryFilter extends CustomerHistoryQuery {
+  pageSize: number;
+}
+
+export type CustomerCreditStatus = 'PENDING' | 'PARTIAL' | 'SETTLED';
+
+export interface CustomerHistorySaleDto extends SaleRecord {
+  /** Resumen del saldo de este fiado; las compras al contado no llevan crédito. */
+  credit: {
+    paidAmount: MoneyString;
+    pendingAmount: MoneyString;
+    status: CustomerCreditStatus;
+  } | null;
+}
+
+export interface CustomerHistoryDto {
+  sales: CustomerHistorySaleDto[];
+  page: number;
+  pageSize: number;
+  matchingCount: number;
+}
+
 export interface SaleAdjustmentPlan {
   saleId: string;
   type: SaleAdjustmentTypeKind;
@@ -124,6 +154,19 @@ export type SaleAdjustmentOutcome =
       ok: false;
       reason:
         'NOT_FOUND' | 'ALREADY_VOID' | 'ALREADY_RETURNED' | 'INVALID_ITEM' | 'QUANTITY_EXCEEDED';
+    }
+  | {
+      /**
+       * Un fiado con abonos (HU-19) quedaría con más abonado que su nuevo importe. `SALE`: lo
+       * abonado a esa venta supera su nuevo importe. `CUSTOMER`: lo abonado por el cliente
+       * (incluidos abonos anteriores sin venta) supera lo que le quedaría fiado.
+       */
+      ok: false;
+      reason: 'PAID_EXCEEDS';
+      scope: 'SALE' | 'CUSTOMER';
+      number: number;
+      paid: MoneyString;
+      remaining: MoneyString;
     };
 
 /** Línea que el service le pide al repositorio descontar y registrar. */

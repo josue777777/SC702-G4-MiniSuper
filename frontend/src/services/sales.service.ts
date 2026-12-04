@@ -1,9 +1,12 @@
+/** Clientes, ventas e historiales solicitados por la interfaz. */
 import type {
   CreateSalePayload,
   Customer,
   CustomerPayload,
   DailySalesSummary,
   DailySalesHistory,
+  CustomerHistoryPage,
+  CustomerHistoryType,
   PaymentMethod,
   SaleAdjustmentPayload,
   Sale,
@@ -87,5 +90,21 @@ export const customersService = {
   /** HU-18: crea un cliente básico. */
   async create(payload: CustomerPayload): Promise<Customer> {
     return (await apiPost<DataResponse<Customer>>('/api/customers', payload)).data;
+  },
+
+  /** Compras del cliente, ordenadas por fecha, cuatro por página y filtrables por estado. */
+  async history(
+    customerId: string,
+    page: number,
+    type?: CustomerHistoryType,
+  ): Promise<CustomerHistoryPage> {
+    const query = new URLSearchParams({ page: String(page) });
+    if (type !== undefined) query.set('type', type);
+
+    return (
+      await apiGet<DataResponse<CustomerHistoryPage>>(
+        `/api/customers/${encodeURIComponent(customerId)}/history?${query}`,
+      )
+    ).data;
   },
 };

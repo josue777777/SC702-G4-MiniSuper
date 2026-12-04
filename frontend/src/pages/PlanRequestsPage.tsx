@@ -128,7 +128,9 @@ export function PlanRequestsPage() {
                 <tbody>
                   {pages.pageItems.map((request) => (
                     <tr key={request.id}>
-                      <td>{new Date(request.createdAt).toLocaleDateString('es-CR')}</td>
+                      <td className="table__code">
+                        {new Date(request.createdAt).toLocaleDateString('es-CR')}
+                      </td>
                       <td>
                         <strong>{request.businessName}</strong>
                         <div className="muted">Pide: {request.requestedBy}</div>

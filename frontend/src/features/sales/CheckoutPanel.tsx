@@ -1,3 +1,4 @@
+/** Panel de cobro que asocia el cliente opcional a una venta al contado (HU-36). */
 import type { Customer, CustomerPayload, PaymentMethod } from '../../types/sales';
 import { NavIcon } from '../../layouts/NavIcon';
 import type { NavIconName } from '../../layouts/navigation';
@@ -36,7 +37,8 @@ const METHOD_ICONS: Record<PaymentMethod, NavIconName> = {
 
 /**
  * Cobro (HU-17, HU-18): método de pago explícito (sin opción por defecto),
- * efectivo con monto recibido y cambio, y fiado con cliente identificado.
+ * efectivo con monto recibido y cambio, y asociación opcional de cliente al
+ * contado (HU-36) o requerida para el fiado.
  *
  * Arma la secuencia de una caja registradora, de arriba hacia abajo: el visor
  * con el total, el método de pago en botones grandes, lo que pide ese método
@@ -117,16 +119,18 @@ export function CheckoutPanel(props: CheckoutPanelProps) {
         </div>
       ) : null}
 
-      {method === 'CREDIT' ? (
+      {method === null ? null : (
         <CustomerPicker
           customers={props.customers}
           customerId={props.customerId}
           selected={props.selectedCustomer}
           total={total}
+          required={method === 'CREDIT'}
+          showCreditPreview={method === 'CREDIT'}
           onSelect={props.onCustomer}
           onCreate={props.onCreateCustomer}
         />
-      ) : null}
+      )}
 
       {props.error === null ? null : (
         <div className="alert alert--error" role="alert">

@@ -54,18 +54,22 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function addProduct(page: Page, code: string, name: string): Promise<void> {
+/**
+ * Lee un código y espera a que su cantidad llegue a `quantity`. Esperar solo el
+ * nombre no basta: el segundo café ya «se ve» antes de que su lectura termine.
+ */
+async function addProduct(page: Page, code: string, name: string, quantity: number): Promise<void> {
   await page.getByLabel('Código de barras o código del producto').fill(code);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('table', { name: 'Productos de la venta' })).toContainText(name);
+  await expect(page.getByLabel(`Cantidad de ${name}`)).toHaveValue(String(quantity));
 }
 
 /** Cobra 2 cafés + 1 arroz (₡3 900) en efectivo con ₡5 000. */
 async function sellInCash(page: Page): Promise<void> {
   await page.goto('/sales');
-  await addProduct(page, 'P001', 'Café molido 500 g');
-  await addProduct(page, 'P001', 'Café molido 500 g');
-  await addProduct(page, 'P002', 'Arroz 1 kg');
+  await addProduct(page, 'P001', 'Café molido 500 g', 1);
+  await addProduct(page, 'P001', 'Café molido 500 g', 2);
+  await addProduct(page, 'P002', 'Arroz 1 kg', 1);
   await page.getByRole('radio', { name: 'Efectivo' }).check();
   await page.getByLabel('Monto recibido').fill('5000');
   await page.getByRole('button', { name: 'Finalizar venta' }).click();
@@ -224,7 +228,7 @@ test('tarjeta y fiado muestran lo que corresponde: sin cambio, con cliente solo 
 
   // Tarjeta.
   await page.goto('/sales');
-  await addProduct(page, 'P002', 'Arroz 1 kg');
+  await addProduct(page, 'P002', 'Arroz 1 kg', 1);
   await page.getByRole('radio', { name: 'Tarjeta' }).check();
   await page.getByRole('button', { name: 'Finalizar venta' }).click();
 
@@ -235,7 +239,7 @@ test('tarjeta y fiado muestran lo que corresponde: sin cambio, con cliente solo 
 
   // Fiado.
   await page.getByRole('button', { name: 'Nueva venta' }).click();
-  await addProduct(page, 'P001', 'Café molido 500 g');
+  await addProduct(page, 'P001', 'Café molido 500 g', 1);
   await page.getByRole('radio', { name: 'Fiado' }).check();
   await page.getByLabel('Cliente', { exact: true }).selectOption({ label: 'Doña Marta' });
   await page.getByRole('button', { name: 'Finalizar venta' }).click();

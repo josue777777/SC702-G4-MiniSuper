@@ -1,22 +1,18 @@
+/**
+ * Historial del día (HU-20), usando los tonos de estado compartidos con HU-36.
+ */
 import { useEffect, useState } from 'react';
+import { FilterField, FilterStatus } from '../../components/FilterBar';
 import { Pagination } from '../../components/Pagination';
 import { ApiError } from '../../services/api-client';
 import { salesService } from '../../services/sales.service';
-import type { DailySalesHistory, PaymentMethod, SaleStatus } from '../../types/sales';
+import type { DailySalesHistory, PaymentMethod } from '../../types/sales';
 import { formatMoney } from '../products/money';
 import { PAYMENT_LABELS } from './payment-labels';
 import { SaleAdjustmentModal } from './SaleAdjustmentModal';
 import { SaleDetailModal } from './SaleDetailModal';
 import { SaleProductsModal } from './SaleProductsModal';
-import { formatSaleTime, saleStatusLabel } from './sale-format';
-
-/** Tono de la insignia de cada estado (el color comunica estado, siempre con su palabra). */
-const STATUS_TONES: Record<SaleStatus, string> = {
-  COMPLETED: 'badge--ok',
-  PARTIALLY_RETURNED: 'badge--warning',
-  RETURNED: 'badge--muted',
-  VOID: 'badge--error',
-};
+import { formatSaleTime, saleStatusLabel, STATUS_TONES } from './sale-format';
 
 /** Venta de la página, tal como llega del historial. */
 type HistorySale = DailySalesHistory['sales'][number];
@@ -31,7 +27,8 @@ interface SalesHistoryProps {
  * Historial del día (HU-20), con las mismas piezas que el resto de las tablas
  * (Pedidos, Proveedores):
  *
- * - Filtros arriba que se aplican solos (día y método de pago) y «↻ Actualizar».
+ * - Filtros arriba, en el mismo panel que Reportes (`FilterField`): se aplican
+ *   solos (día y método de pago); a la derecha, el estado («Al día») y «↻ Actualizar».
  * - Los totales del día, independientes de la página y del método.
  * - Una fila por venta, en orden: N.º, hora, cliente, productos, pago, estado
  *   (insignia con su palabra) y total. En la celda de productos va el primero y,
@@ -97,10 +94,12 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
     <section className="card" aria-labelledby="sales-history-title">
       <header className="card__header">
         <h2 id="sales-history-title">Historial de ventas</h2>
-        <div className="row-actions">
-          <label className="toolbar__filter">
-            <span>Día (Costa Rica)</span>
+      </header>
+      <div className="filter-bar card" role="group" aria-label="Filtros del historial de ventas">
+        <div className="filter-bar__row">
+          <FilterField id="sales-history-date" label="Día (Costa Rica)">
             <input
+              id="sales-history-date"
               type="date"
               aria-label="Día del historial"
               value={date}
@@ -112,10 +111,10 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
                 }
               }}
             />
-          </label>
-          <label className="toolbar__filter">
-            <span>Método de pago</span>
+          </FilterField>
+          <FilterField id="sales-history-method" label="Método de pago">
             <select
+              id="sales-history-method"
               aria-label="Filtrar por método de pago"
               value={filter}
               onChange={(event) => {
@@ -130,18 +129,24 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
                 </option>
               ))}
             </select>
-          </label>
-          <button
-            type="button"
-            className="button"
-            aria-label="Actualizar historial"
-            title="Volver a consultar el día"
-            onClick={() => setAttempt(attempt + 1)}
-          >
-            ↻ Actualizar
-          </button>
+          </FilterField>
+          <div className="filter-bar__end">
+            <FilterStatus
+              sync={busy ? 'pending' : error === undefined ? 'done' : 'invalid'}
+              invalidText="No se pudo actualizar"
+            />
+            <button
+              type="button"
+              className="button"
+              aria-label="Actualizar historial"
+              title="Volver a consultar el día"
+              onClick={() => setAttempt(attempt + 1)}
+            >
+              ↻ Actualizar
+            </button>
+          </div>
         </div>
-      </header>
+      </div>
       {error === undefined ? null : (
         <div className="alert alert--error" role="alert">
           {error}{' '}
@@ -205,10 +210,10 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
 
                     return (
                       <tr key={sale.id}>
-                        <td>
+                        <td className="table__code">
                           <strong>#{sale.number}</strong>
                         </td>
-                        <td>{formatSaleTime(sale.createdAt)}</td>
+                        <td className="table__code">{formatSaleTime(sale.createdAt)}</td>
                         <td>{sale.customer?.name ?? '—'}</td>
                         <td>
                           {first === undefined ? '—' : `${first.name} × ${first.quantity}`}
