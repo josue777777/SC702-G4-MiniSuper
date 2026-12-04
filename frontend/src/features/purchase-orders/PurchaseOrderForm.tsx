@@ -157,7 +157,7 @@ export function PurchaseOrderForm({
 
                     return (
                       <tr key={product.productId}>
-                        <td>{product.productCode}</td>
+                        <td className="table__code">{product.productCode}</td>
                         <td>{product.productName}</td>
                         <td className="table__number">{formatMoney(product.unitCost)}</td>
                         <td className="table__number">

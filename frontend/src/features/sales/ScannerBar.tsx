@@ -59,7 +59,7 @@ export function ScannerBar({ busy, notice, onScan, onSearch }: ScannerBarProps) 
           value={code}
           maxLength={64}
           autoComplete="off"
-          placeholder="Escanee o escriba el código y presione Enter"
+          placeholder="Escanee o escriba el código"
           onChange={(event) => setCode(event.target.value)}
         />
         {/* Nunca deshabilitado: con el botón por omisión deshabilitado el navegador

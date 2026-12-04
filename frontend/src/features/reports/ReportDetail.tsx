@@ -70,10 +70,7 @@ export function ReportDetail({ report, filter, columns, open, onOpenChange }: Re
               <thead>
                 <tr>
                   {columns.map((column) => (
-                    <th
-                      key={column.key}
-                      className={isNumeric(column, data.rows) ? 'table__number' : undefined}
-                    >
+                    <th key={column.key} className={cellClass(column, data.rows)}>
                       {column.label}
                     </th>
                   ))}
@@ -83,10 +80,7 @@ export function ReportDetail({ report, filter, columns, open, onOpenChange }: Re
                 {data.rows.map((row, index) => (
                   <tr key={`${data.page}-${index}`}>
                     {columns.map((column) => (
-                      <td
-                        key={column.key}
-                        className={isNumeric(column, data.rows) ? 'table__number' : undefined}
-                      >
+                      <td key={column.key} className={cellClass(column, data.rows)}>
                         {column.money === true
                           ? formatReportMoney(row[column.key] ?? '')
                           : (row[column.key] ?? '')}
@@ -106,6 +100,18 @@ export function ReportDetail({ report, filter, columns, open, onOpenChange }: Re
 }
 
 /** Importes y cantidades se alinean a la derecha. */
+/** Columnas que no se parten en dos líneas: el número de venta y la fecha. */
+const CODE_COLUMNS = new Set(['sale', 'date', 'code']);
+
+/** Clase de la celda: números a la derecha; códigos y fechas en una sola línea. */
+function cellClass(column: ReportColumn, rows: ReportRowsPage['rows']): string | undefined {
+  if (isNumeric(column, rows)) {
+    return 'table__number';
+  }
+
+  return CODE_COLUMNS.has(column.key) ? 'table__code' : undefined;
+}
+
 function isNumeric(column: ReportColumn, rows: ReportRowsPage['rows']): boolean {
   return column.money === true || rows.some((row) => typeof row[column.key] === 'number');
 }

@@ -380,7 +380,9 @@ function PlanSection() {
             <tbody>
               {requestPages.pageItems.map((request) => (
                 <tr key={request.id}>
-                  <td>{new Date(request.createdAt).toLocaleDateString('es-CR')}</td>
+                  <td className="table__code">
+                    {new Date(request.createdAt).toLocaleDateString('es-CR')}
+                  </td>
                   <td>+{request.extraUsers}</td>
                   <td>
                     <RequestStatusBadge status={request.status} />

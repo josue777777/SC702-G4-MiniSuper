@@ -209,8 +209,8 @@ export function OrderLoadModal({ orderId, onDone, onClose }: OrderLoadModalProps
             <tbody>
               {pendingReceipts(order).map((receipt) => (
                 <tr key={receipt.id}>
-                  <td>{receipt.invoiceNumber}</td>
-                  <td>{formatDateOnly(receipt.receivedOn)}</td>
+                  <td className="table__code">{receipt.invoiceNumber}</td>
+                  <td className="table__code">{formatDateOnly(receipt.receivedOn)}</td>
                   <td>
                     <button
                       type="button"
@@ -296,7 +296,7 @@ export function OrderLoadModal({ orderId, onDone, onClose }: OrderLoadModalProps
               <tbody>
                 {pages.pageItems.map((item) => (
                   <tr key={item.id}>
-                    <td>{formatOrderNumber(item.number)}</td>
+                    <td className="table__code">{formatOrderNumber(item.number)}</td>
                     <td>{item.supplierName}</td>
                     <td>
                       {STATUS_LABELS[item.status]}

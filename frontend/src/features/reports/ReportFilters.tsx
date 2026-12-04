@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { FilterField, FilterStatus } from '../../components/FilterBar';
 import type { ReportKind } from '../../types/reports';
 import { formatMoney } from '../products/money';
 import {
@@ -55,7 +55,7 @@ export function ReportFilters({
         <div className="filter-bar__row">
           <p className="muted filter-bar__note">Saldos actuales de todos los clientes.</p>
           <div className="filter-bar__end">
-            <SyncStatus sync={sync} />
+            <FilterStatus sync={sync} />
             <button
               type="button"
               className="button"
@@ -105,7 +105,7 @@ export function ReportFilters({
   // filtros activos, junto a sus etiquetas (así no queda una fila casi vacía).
   const status = (
     <div className="filter-bar__end">
-      <SyncStatus sync={sync} />
+      <FilterStatus sync={sync} />
       {/* Con los mismos filtros: trae lo que cambió (por ejemplo, una venta recién hecha). */}
       <button
         type="button"
@@ -127,7 +127,7 @@ export function ReportFilters({
       onSubmit={(event) => event.preventDefault()}
     >
       <div className="filter-bar__row">
-        <Field id="report-period" label="Período">
+        <FilterField id="report-period" label="Período">
           <select
             id="report-period"
             value={preset}
@@ -145,9 +145,9 @@ export function ReportFilters({
               </option>
             ))}
           </select>
-        </Field>
+        </FilterField>
 
-        <Field id="report-from" label="Desde" error={errors.from}>
+        <FilterField id="report-from" label="Desde" error={errors.from}>
           <input
             id="report-from"
             type="date"
@@ -156,8 +156,8 @@ export function ReportFilters({
             aria-invalid={errors.from !== undefined}
             aria-describedby={errors.from === undefined ? undefined : 'report-from-error'}
           />
-        </Field>
-        <Field id="report-to" label="Hasta" error={errors.to}>
+        </FilterField>
+        <FilterField id="report-to" label="Hasta" error={errors.to}>
           <input
             id="report-to"
             type="date"
@@ -166,11 +166,11 @@ export function ReportFilters({
             aria-invalid={errors.to !== undefined}
             aria-describedby={errors.to === undefined ? undefined : 'report-to-error'}
           />
-        </Field>
+        </FilterField>
 
         {hasProductFilters(kind) ? (
           <>
-            <Field
+            <FilterField
               id="report-category"
               label="Categoría actual del producto"
               error={categoriesError ? 'No se pudieron cargar las categorías.' : undefined}
@@ -188,8 +188,8 @@ export function ReportFilters({
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field id="report-min-price" label="Precio mínimo" error={errors.minPrice} narrow>
+            </FilterField>
+            <FilterField id="report-min-price" label="Precio mínimo" error={errors.minPrice} narrow>
               <input
                 id="report-min-price"
                 type="text"
@@ -202,8 +202,8 @@ export function ReportFilters({
                   errors.minPrice === undefined ? undefined : 'report-min-price-error'
                 }
               />
-            </Field>
-            <Field id="report-max-price" label="Precio máximo" error={errors.maxPrice} narrow>
+            </FilterField>
+            <FilterField id="report-max-price" label="Precio máximo" error={errors.maxPrice} narrow>
               <input
                 id="report-max-price"
                 type="text"
@@ -216,7 +216,7 @@ export function ReportFilters({
                   errors.maxPrice === undefined ? undefined : 'report-max-price-error'
                 }
               />
-            </Field>
+            </FilterField>
           </>
         ) : null}
         {chips.length === 0 ? status : null}
@@ -252,50 +252,5 @@ export function ReportFilters({
         </div>
       )}
     </form>
-  );
-}
-
-/** «Actualizando…» mientras se consulta; «Al día» cuando lo mostrado corresponde a los filtros. */
-function SyncStatus({ sync }: { sync: ReportSync }) {
-  return (
-    <span
-      className={`filter-bar__status filter-bar__status--${sync}`}
-      aria-live="polite"
-      data-report-sync={sync}
-    >
-      {sync === 'pending' ? 'Actualizando…' : sync === 'done' ? 'Al día' : 'Revise los filtros'}
-    </span>
-  );
-}
-
-function Field({
-  id,
-  label,
-  error,
-  wide = false,
-  narrow = false,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string | undefined;
-  wide?: boolean;
-  narrow?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={`filter-bar__field${wide ? ' filter-bar__field--wide' : ''}${
-        narrow ? ' filter-bar__field--narrow' : ''
-      }`}
-    >
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {error === undefined ? null : (
-        <p id={`${id}-error`} className="form__error" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

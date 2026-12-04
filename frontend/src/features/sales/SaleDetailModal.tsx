@@ -71,7 +71,7 @@ export function SaleDetailModal({
               <tbody>
                 {items.pageItems.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.code}</td>
+                    <td className="table__code">{item.code}</td>
                     <td>{item.name}</td>
                     <td>{item.quantity}</td>
                     <td>{item.returnedQuantity}</td>

@@ -452,7 +452,7 @@ export async function consult(page: Page, button?: string): Promise<void> {
     ]);
   }
 
-  await expect(page.locator('[data-report-sync]')).toHaveAttribute('data-report-sync', 'done');
+  await expect(page.locator('[data-filter-sync]')).toHaveAttribute('data-filter-sync', 'done');
 }
 
 export async function setPeriod(page: Page, from: string, to: string): Promise<void> {

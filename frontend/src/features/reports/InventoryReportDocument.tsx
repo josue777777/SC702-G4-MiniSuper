@@ -118,12 +118,12 @@ export function InventoryReportDocument({
               <tbody>
                 {expirations.map((alert) => (
                   <tr key={`${alert.productId}-${alert.lotNumber}-${alert.expirationDate}`}>
-                    <td>{alert.productCode}</td>
+                    <td className="table__code">{alert.productCode}</td>
                     <td>{alert.productName}</td>
                     <td className="table__number">{alert.stock}</td>
-                    <td>{alert.lotNumber}</td>
+                    <td className="table__code">{alert.lotNumber}</td>
                     <td className="table__number">{alert.lotQuantity}</td>
-                    <td>{formatDateOnly(alert.expirationDate)}</td>
+                    <td className="table__code">{formatDateOnly(alert.expirationDate)}</td>
                     <td>{describeExpiration(alert.daysLeft)}</td>
                   </tr>
                 ))}
@@ -151,7 +151,7 @@ export function InventoryReportDocument({
               <tbody>
                 {lowStock.map((alert) => (
                   <tr key={alert.productId}>
-                    <td>{alert.productCode}</td>
+                    <td className="table__code">{alert.productCode}</td>
                     <td>{alert.productName}</td>
                     <td className="table__number">{alert.stock}</td>
                     <td className="table__number">{alert.minStock}</td>

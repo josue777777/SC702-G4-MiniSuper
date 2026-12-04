@@ -150,7 +150,7 @@ export function ReceiptLoadModal({ orderId, receiptId, onDone, onCancel }: Recei
               <tbody>
                 {pages.pageItems.map((item) => (
                   <tr key={item.productId}>
-                    <td>{item.productCode}</td>
+                    <td className="table__code">{item.productCode}</td>
                     <td>{item.productName}</td>
                     <td>{describeLots(item.lots)}</td>
                     <td className="table__number">

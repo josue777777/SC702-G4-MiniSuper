@@ -208,6 +208,21 @@ el ojo se pierde de fila. Las listas de pocas columnas van dentro de
 `<div className="list-narrow">` (máximo 860 px, con su barra de búsqueda).
 Las de muchas columnas (Inventario, Pedidos) usan el ancho completo.
 
+Dentro de una tabla, lo que se lee como una sola pieza no se parte en dos
+líneas:
+
+- números y montos: `className="table__number"` (además van a la derecha);
+- códigos, números de documento y fechas (`PED-0001`, `CND-026`, `#123`,
+  «3/12/26, 2:30 p. m.»): `className="table__code"`.
+
+Si una tabla no cabe, hace scroll dentro de su `.table-wrapper`; la página
+nunca se desplaza de lado.
+
+Cuando una barra (`.toolbar`) tiene varias herramientas, van juntas en
+`<div className="toolbar__actions">`: si no caben al lado del buscador bajan
+todas a la segunda fila, alineadas a la derecha, y nunca queda un botón suelto
+(se revisa a 1280 px, el ancho típico de un proyector).
+
 ## Regla 6: dos objetivos, dos pestañas
 
 Si una pantalla sirve para **hacer** algo y para **consultar** lo hecho, cada
@@ -295,13 +310,25 @@ sistemas de reportes habituales.
 | Filtros activos | Etiquetas que se quitan con ×, y «Limpiar filtros». |
 | ↻ Actualizar | Vuelve a consultar con los mismos filtros (trae, por ejemplo, una venta recién hecha). |
 
-Los filtros de las listas (Inventario, Pedidos, Historial de ventas) usan el
-mismo aspecto con `.toolbar__filter` (etiqueta pequeña en un `<span>` y campo
-de 36 px), y los buscadores filtran mientras se escribe, sin botón «Buscar».
-Todos los botones son botones (`.button`), nunca un texto subrayado.
+**Toda pantalla que filtra una vista de datos por período o por varios
+criterios usa ese mismo panel**: Reportes, Historial de ventas e Historial de
+pedidos. Se arma con `FilterField` y `FilterStatus`
+(`frontend/src/components/FilterBar.tsx`): etiqueta arriba de cada campo, las
+listas con ancho máximo (no se ensanchan hasta su opción más larga) y, a la
+derecha (`.filter-bar__end`), el estado («Al día») y los botones («↻
+Actualizar», «Limpiar filtros»). El estado va solo donde hay una consulta que
+esperar; Pedidos filtra en el navegador, al instante, y no lo lleva. Dentro de
+una tarjeta, el panel va debajo del título, no en el encabezado.
+
+Las barras de una lista con un buscador y, a lo sumo, un filtro (Inventario,
+Clientes, Proveedores, las ventanas de buscar producto o de historial del
+cliente) siguen con `.toolbar` y `.toolbar__filter` (etiqueta pequeña en un
+`<span>` y campo de 36 px): son otra pieza, para otra tarea. Los buscadores
+filtran mientras se escribe, sin botón «Buscar». Todos los botones son
+botones (`.button`), nunca un texto subrayado.
 
 En las pruebas E2E, `consult(page)` espera a que la barra diga «Al día»
-(`data-report-sync="done"`).
+(`data-filter-sync="done"`, de `FilterStatus`).
 
 ## Regla 11: una subsección del menú se gana su lugar
 
@@ -386,6 +413,7 @@ permiso que su pantalla.
 - [ ] ¿Muestra el total y un mensaje cuando no hay resultados?
 - [ ] ¿Los detalles largos están plegados? ¿Y nada se despliega dentro de una celda de tabla ni dentro de una ventana?
 - [ ] ¿Las tablas de pocas columnas usan `list-narrow`?
+- [ ] ¿Los códigos y fechas de las tablas llevan `table__code`, y a 1280 px no se parte ninguno ni queda un botón suelto en la barra?
 - [ ] ¿Hacer y consultar están en pestañas separadas?
 - [ ] ¿Los documentos abren en `Modal`?
 - [ ] ¿Las explicaciones están plegadas y los avisos aparecen solo cuando aplican?
