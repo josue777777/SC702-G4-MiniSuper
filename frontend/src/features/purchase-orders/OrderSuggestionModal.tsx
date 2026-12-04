@@ -1,3 +1,7 @@
+/**
+ * Ventana «Sugerencia de pedido» de Pedidos (HU-23): carga la sugerencia del
+ * servidor y muestra, un proveedor a la vez, qué pedir, cuánto y cuánto cuesta.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal } from '../../components/Modal';
@@ -223,8 +227,8 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
           {supplierId === null ? (
             <div className="row-actions">
               <span className="muted hint">
-                Estos productos no tienen un proveedor activo a quien pedirlos. Asígneselo en
-                Inventario.
+                No hay un proveedor a quien pedirlos: no tienen proveedor activo, o tienen varios y
+                ninguno es el principal. Elija su proveedor principal en Inventario.
               </span>
               {can('inventory.read') ? (
                 <Link className="button" to="/inventory">

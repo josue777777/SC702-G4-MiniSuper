@@ -238,6 +238,10 @@ test.describe('con productos en su mínimo', () => {
     await expect(suggestedRows(dialog).nth(0)).toContainText('Sal 1 kg');
     await expect(dialog.getByLabel('Cantidad de Sal 1 kg')).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: /Crear pedido/ })).toHaveCount(0);
+    // Dice las dos causas posibles y qué hacer, sin afirmar que no hay proveedores activos.
+    await expect(dialog).toContainText(
+      'No hay un proveedor a quien pedirlos: no tienen proveedor activo, o tienen varios y ninguno es el principal. Elija su proveedor principal en Inventario.',
+    );
 
     await dialog.getByRole('link', { name: 'Ir a Inventario' }).click();
     await expect(page).toHaveURL(/\/inventory/);
