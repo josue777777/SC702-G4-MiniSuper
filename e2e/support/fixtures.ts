@@ -111,6 +111,10 @@ export interface SeedProduct {
    * tratan de lotes se registran sin lote ni fecha. Las que sí, lo marcan.
    */
   perishable?: boolean;
+  /** Stock mínimo (HU-08); 0 = no definido. Por defecto 0. */
+  minStock?: number;
+  /** Stock máximo (HU-38); 0 = no definido. Por defecto 0. */
+  maxStock?: number;
 }
 
 /** Inserta productos con sus categorías y proveedores (creándolos si faltan). */
@@ -124,8 +128,8 @@ export async function seedProducts(products: SeedProduct[]): Promise<void> {
         [product.category, E2E_BUSINESS_ID],
       );
       const inserted = await client.query<{ id: string }>(
-        `INSERT INTO "Product"(id, code, name, price, cost, stock, "isActive", "categoryId", barcode, "businessId", perishable, "updatedAt")
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now()) RETURNING id`,
+        `INSERT INTO "Product"(id, code, name, price, cost, stock, "isActive", "categoryId", barcode, "businessId", perishable, "minStock", "maxStock", "updatedAt")
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now()) RETURNING id`,
         [
           product.code,
           product.name,
@@ -137,6 +141,8 @@ export async function seedProducts(products: SeedProduct[]): Promise<void> {
           product.barcode ?? null,
           E2E_BUSINESS_ID,
           product.perishable ?? false,
+          product.minStock ?? 0,
+          product.maxStock ?? 0,
         ],
       );
 

@@ -20,6 +20,8 @@ export function createPurchaseOrdersRouter(
 
   /** Historial de pedidos, filtrable por proveedor (HU-22). */
   router.get('/', (req, res) => controller.list(req, res));
+  /** Sugerencia de pedido (HU-23). Va antes de `/:id`: si no, «suggestions» se leería como un id. */
+  router.get('/suggestions', (req, res) => controller.suggestions(req, res));
   /** Detalle de un pedido (HU-22) y datos del PDF (HU-24). */
   router.get('/:id', (req, res) => controller.getById(req, res));
   /** Registrar pedido (HU-24). */

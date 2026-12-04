@@ -1,7 +1,10 @@
 import type { PurchaseOrdersRepository } from '../repositories/purchase-orders.repository.js';
 import type {
+  CandidateSupplier,
   CreatePurchaseOrderPlan,
+  LowStockCandidate,
   MoneyLine,
+  OrderSuggestionGroup,
   PurchaseOrderDto,
   PurchaseOrderSummaryDto,
   ReceiptInvoiceFile,
@@ -38,6 +41,104 @@ export function calculateTotal(lines: MoneyLine[]): string {
   const cents = lines.reduce((sum, line) => sum + toCents(line.unitCost) * line.quantity, 0);
 
   return (cents / 100).toFixed(2);
+}
+
+/**
+ * Cuánto pedir de un producto en su mínimo (HU-23): lo que falta para llegar al
+ * stock máximo (HU-38) o, si no tiene un máximo por encima del mínimo, lo que
+ * falta para pasar el mínimo por una unidad (así deja de estar «Bajo»). Nunca
+ * menos de 1.
+ *
+ * @example
+ * suggestedQuantity(2, 10, 20); // 18 (hasta el máximo)
+ * suggestedQuantity(5, 5, 0);   // 1  (sin máximo: hasta 6)
+ * suggestedQuantity(3, 10, 8);  // 8  (un máximo bajo el mínimo no cuenta: hasta 11)
+ */
+export function suggestedQuantity(stock: number, minStock: number, maxStock: number): number {
+  const target = maxStock > minStock ? maxStock : minStock + 1;
+
+  return Math.max(1, target - stock);
+}
+
+/**
+ * A quién pedir un producto (HU-23), entre sus proveedores ACTIVOS: el
+ * principal; si no hay principal, el único que tenga; si tiene varios y ninguno
+ * es principal, `null` (va a «Sin proveedor»: el sistema no adivina).
+ *
+ * @example
+ * chooseSupplier([{ …, isPreferred: true }]);                    // ese proveedor
+ * chooseSupplier([{ …, isPreferred: false }]);                   // ese proveedor (el único)
+ * chooseSupplier([{ …, isPreferred: false }, { …, isPreferred: false }]); // null
+ */
+export function chooseSupplier(suppliers: CandidateSupplier[]): CandidateSupplier | null {
+  const preferred = suppliers.find((supplier) => supplier.isPreferred);
+
+  if (preferred !== undefined) {
+    return preferred;
+  }
+
+  return suppliers.length === 1 ? (suppliers[0] ?? null) : null;
+}
+
+/**
+ * Arma la sugerencia de pedido (HU-23): un grupo por proveedor, ordenados por
+ * nombre, y «Sin proveedor» al final. Los productos conservan el orden en que
+ * llegan (por nombre). El total estimado es la suma de cantidad sugerida × costo.
+ *
+ * @example
+ * // Arroz (stock 2, mín 10, máx 20, ₡700) y Café (stock 17, mín 5, máx 20, ₡1 000,50)
+ * // de Distribuidora Central → 18 × 700 + 3 × 1000.50 = "15601.50"
+ */
+export function groupSuggestions(candidates: LowStockCandidate[]): OrderSuggestionGroup[] {
+  const bySupplier = new Map<string, OrderSuggestionGroup>();
+  const withoutSupplier: OrderSuggestionGroup = {
+    supplierId: null,
+    supplierName: null,
+    items: [],
+    estimatedTotal: null,
+  };
+
+  for (const candidate of candidates) {
+    const supplier = chooseSupplier(candidate.suppliers);
+    const item = {
+      productId: candidate.productId,
+      productCode: candidate.productCode,
+      productName: candidate.productName,
+      stock: candidate.stock,
+      minStock: candidate.minStock,
+      maxStock: candidate.maxStock,
+      suggestedQuantity: suggestedQuantity(candidate.stock, candidate.minStock, candidate.maxStock),
+      unitCost: supplier?.unitCost ?? null,
+    };
+
+    if (supplier === null) {
+      withoutSupplier.items.push(item);
+      continue;
+    }
+
+    const group = bySupplier.get(supplier.supplierId) ?? {
+      supplierId: supplier.supplierId,
+      supplierName: supplier.supplierName,
+      items: [],
+      estimatedTotal: null,
+    };
+    group.items.push(item);
+    bySupplier.set(supplier.supplierId, group);
+  }
+
+  const groups = [...bySupplier.values()]
+    .map((group) => ({
+      ...group,
+      estimatedTotal: calculateTotal(
+        group.items.map((item) => ({
+          quantity: item.suggestedQuantity,
+          unitCost: item.unitCost ?? '0.00',
+        })),
+      ),
+    }))
+    .sort((left, right) => (left.supplierName ?? '').localeCompare(right.supplierName ?? '', 'es'));
+
+  return withoutSupplier.items.length === 0 ? groups : [...groups, withoutSupplier];
 }
 
 /**
@@ -189,6 +290,15 @@ export class PurchaseOrdersService {
       total: calculateTotal(items),
       items,
     });
+  }
+
+  /**
+   * HU-23 — sugerencia de pedido: los productos en su mínimo o por debajo,
+   * agrupados por el proveedor a quien pedirlos, con la cantidad y el total
+   * estimado. Se calcula al consultar; no se guarda. `[]` si no hay nada que pedir.
+   */
+  async listSuggestions(): Promise<OrderSuggestionGroup[]> {
+    return groupSuggestions(await this.repository.listLowStockCandidates());
   }
 
   /** HU-22 — historial, filtrable por proveedor. */

@@ -1,6 +1,7 @@
 import type { PurchaseOrdersRepository } from '../repositories/purchase-orders.repository.js';
 import type {
   CreatePurchaseOrderPlan,
+  LowStockCandidate,
   PurchaseOrderDto,
   PurchaseOrderSummaryDto,
   ReceiptInvoiceFile,
@@ -41,8 +42,14 @@ export class FakePurchaseOrdersRepository implements PurchaseOrdersRepository {
   readonly receivedPlans: { orderId: string; plan: ReceiveOrderPlan }[] = [];
   /** Motivos con que se cargaron entregas al inventario, en orden. */
   readonly loadReasons: string[] = [];
+  /** Productos en su mínimo que devuelve `listLowStockCandidates` (HU-23); cada prueba los arma. */
+  lowStockCandidates: LowStockCandidate[] = [];
   private readonly orders: PurchaseOrderDto[] = [];
   private sequence = 0;
+
+  listLowStockCandidates(): Promise<LowStockCandidate[]> {
+    return Promise.resolve(this.lowStockCandidates);
+  }
 
   findSupplierCatalog(supplierId: string): Promise<SupplierCatalog | null> {
     const supplier = SUPPLIERS[supplierId];

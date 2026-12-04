@@ -7,6 +7,7 @@ import type {
   StockLevel,
 } from '../types/inventory.js';
 import { dateOnlyToDate, dateToDateOnly } from '../utils/dates.js';
+import { lowStockWhere } from './low-stock.js';
 
 /** Columnas de la configuración de inventario de un producto (HU-08, HU-09). */
 const settingsSelection = {
@@ -191,13 +192,14 @@ export class InventoryRepository {
   }
 
   /**
-   * Stock y mínimo de los productos activos (HU-08). Un producto desactivado ya
-   * no se repone, así que no debe generar alertas. Si el stock está por debajo
-   * del mínimo lo decide el service.
+   * Stock y mínimo de los productos activos en su mínimo o por debajo (HU-08).
+   * La base ya filtra con `lowStockWhere`, la misma regla de la sugerencia de
+   * pedido (HU-23); el service vuelve a aplicar `isLowStock`, que es la regla
+   * escrita y probada sin base.
    */
   async listStockLevels(): Promise<StockLevel[]> {
     const rows = await prisma.product.findMany({
-      where: { businessId: this.businessId, isActive: true },
+      where: lowStockWhere(this.businessId),
       select: { id: true, code: true, name: true, stock: true, minStock: true },
       orderBy: { name: 'asc' },
     });

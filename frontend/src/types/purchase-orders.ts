@@ -1,6 +1,6 @@
 /**
- * Contratos del módulo de pedidos a proveedor en el frontend (HU-22, HU-24) y
- * de sus entregas con factura (HU-38).
+ * Contratos del módulo de pedidos a proveedor en el frontend (HU-22, HU-24), de la
+ * sugerencia de pedido (HU-23) y de sus entregas con factura (HU-38).
  * Copia de `backend/src/types/purchase-orders.ts`; el dinero viaja como cadena
  * (`"1500.00"`).
  */
@@ -104,4 +104,30 @@ export interface ReceiveOrderPayload {
    * y el lote es la factura.
    */
   items: { productId: string; quantity: number; lots?: ReceiptLot[] }[];
+}
+
+/** Producto sugerido para pedir (HU-23), con cuánto pedir y a qué costo. */
+export interface OrderSuggestionItem {
+  productId: string;
+  productCode: string;
+  productName: string;
+  stock: number;
+  minStock: number;
+  maxStock: number;
+  /** Cuánto pedir: hasta el máximo o, sin máximo, hasta pasar el mínimo. */
+  suggestedQuantity: number;
+  /** Costo acordado con el proveedor del grupo; `null` en «Sin proveedor». */
+  unitCost: string | null;
+}
+
+/**
+ * Productos sugeridos de un mismo proveedor (HU-23). «Sin proveedor» tiene
+ * `supplierId` y `supplierName` en `null`, no tiene total y va al final.
+ */
+export interface OrderSuggestionGroup {
+  supplierId: string | null;
+  supplierName: string | null;
+  items: OrderSuggestionItem[];
+  /** Suma de cantidad sugerida × costo; `null` en «Sin proveedor». */
+  estimatedTotal: string | null;
 }
