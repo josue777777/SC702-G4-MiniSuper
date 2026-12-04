@@ -3,6 +3,7 @@
  */
 import { useEffect, useState } from 'react';
 import { FilterField, FilterStatus } from '../../components/FilterBar';
+import { HelpTip } from '../../components/HelpTip';
 import { Pagination } from '../../components/Pagination';
 import { ApiError } from '../../services/api-client';
 import { salesService } from '../../services/sales.service';
@@ -163,22 +164,22 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
       {data === undefined ? null : (
         <>
           <div className="sales-history-totals" role="status" aria-label="Totales del día">
-            <p>
-              Total efectivo vendido del día: <strong>{formatMoney(data.day.total)}</strong>
-            </p>
+            <div className="title-with-help">
+              <p>
+                Total efectivo vendido del día: <strong>{formatMoney(data.day.total)}</strong>
+              </p>
+              <HelpTip label="¿Qué incluye este total?">
+                <p>
+                  Descuenta devoluciones y anulaciones, e incluye fiados: no equivale a dinero
+                  cobrado.
+                </p>
+                <p>Abarca todo el día, sin depender del filtro ni de la página.</p>
+              </HelpTip>
+            </div>
             <p>
               Total original: {formatMoney(data.day.originalTotal)} · {data.day.saleCount} ventas
               registradas
             </p>
-            {/* La explicación se abre a pedido: se lee una vez y después solo ocupa espacio. */}
-            <details className="disclosure">
-              <summary>ⓘ Qué incluye este total</summary>
-              <p className="muted">
-                El total efectivo descuenta devoluciones y anulaciones, e incluye fiados; no
-                equivale a dinero cobrado. Los totales abarcan todo el día, sin depender del filtro
-                ni de la página.
-              </p>
-            </details>
           </div>
           {data.sales.length === 0 ? (
             <p className="muted">

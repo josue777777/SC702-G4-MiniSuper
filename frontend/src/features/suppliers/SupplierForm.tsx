@@ -139,6 +139,24 @@ export function SupplierForm({
           onCancel();
         }
       }}
+      helpLabel="¿Cómo se asocian los productos?"
+      help={
+        <ul>
+          <li>
+            El proveedor principal de cada producto se elige en Inventario, al crear o modificar el
+            producto.
+          </li>
+          <li>
+            {mode === 'create'
+              ? 'Si este proveedor también vende productos de otro principal, agréguelos después, al editarlo, con el costo que él cobra.'
+              : 'Aquí se agregan los demás productos que este proveedor también vende, con su costo, para poder pedírselos.'}
+          </li>
+          <li>
+            Los marcados como «Proveedor principal» no se quitan aquí: el producto se quedaría sin
+            proveedor. Primero elija otro principal en Inventario (Modificar → General).
+          </li>
+        </ul>
+      }
     >
       <form className="form" onSubmit={handleSubmit} noValidate>
         <div className="form__grid">
@@ -165,19 +183,9 @@ export function SupplierForm({
           </Field>
         </div>
 
-        {mode === 'create' ? (
-          <p className="muted hint">
-            Los productos se asocian después: al crear cada producto en Inventario se elige su
-            proveedor principal. Si este proveedor también vende productos de otro principal,
-            agréguelos al editarlo, con el costo que él cobra.
-          </p>
-        ) : (
+        {mode === 'create' ? null : (
           <>
             <h3 className="form__section-title">Productos que suministra</h3>
-            <p className="muted hint">
-              El proveedor principal se elige en Inventario. Aquí se agregan los demás productos que
-              este proveedor también vende, con su costo, para poder pedírselos.
-            </p>
             <ProductQuickSearch
               products={addable}
               label="Agregar producto que suministra"
@@ -258,13 +266,6 @@ export function SupplierForm({
             {values.products.length === 0 ? (
               <p className="muted">Sin productos asociados.</p>
             ) : null}
-            {lockedProductIds.length === 0 ? null : (
-              <p className="muted hint">
-                Los productos marcados como «Proveedor principal» no se quitan aquí: el producto se
-                quedaría sin proveedor. Para quitarlo, primero elija otro proveedor principal en
-                Inventario (Modificar → General) y luego vuelva a esta ventana.
-              </p>
-            )}
             {errors.products === undefined ? null : (
               <p className="form__error">{errors.products}</p>
             )}

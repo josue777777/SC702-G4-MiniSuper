@@ -10,6 +10,20 @@ import { platformService } from '../services/platform.service';
 import type { BusinessSummary, BusinessWithManager } from '../types/platform';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Negocios (docs/PANTALLAS.md, regla 8). */
+const BUSINESSES_HELP = (
+  <>
+    <ul>
+      <li>
+        <strong>Nivel de cuenta:</strong> cuántos usuarios además del Encargado puede tener el
+        negocio.
+      </li>
+      <li>Un negocio suspendido no puede entrar al sistema hasta que se reactive.</li>
+      <li>Desde aquí no se ven productos, ventas ni clientes: esos datos son solo del negocio.</li>
+    </ul>
+  </>
+);
+
 function describeError(error: unknown): string {
   return error instanceof ApiError
     ? error.message
@@ -61,7 +75,7 @@ export function BusinessesPage() {
 
   return (
     <>
-      <PageHeader icon="store" title="Negocios">
+      <PageHeader icon="store" title="Negocios" help={BUSINESSES_HELP}>
         Los negocios registrados: su nivel de cuenta, cuántos usuarios usan y su Encargado. Los
         datos internos de cada negocio solo los ve su gente.
       </PageHeader>

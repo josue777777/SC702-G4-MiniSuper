@@ -11,6 +11,26 @@ import { SCANNER_INPUT_ID, ScannerBar } from '../features/sales/ScannerBar';
 import { usePos } from '../features/sales/use-pos';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Ventas (docs/PANTALLAS.md, regla 8). */
+const SALES_HELP = (
+  <>
+    <ul>
+      <li>
+        <strong>Caja:</strong> escanee el código (o escríbalo y pulse Enter), elija cómo paga y
+        finalice. En efectivo calcula el vuelto.
+      </li>
+      <li>
+        <strong>Fiado:</strong> la venta queda a crédito y pide el cliente; lo que debe se ve y se
+        cobra en Clientes.
+      </li>
+      <li>
+        <strong>Historial del día:</strong> las ventas de un día. Para devolver o anular, abra «Ver
+        venta»; las unidades vuelven al stock.
+      </li>
+    </ul>
+  </>
+);
+
 /** Las dos partes de la pantalla: vender o consultar lo vendido. */
 type SalesView = 'caja' | 'historial';
 
@@ -92,7 +112,7 @@ export function SalesPage() {
 
   return (
     <>
-      <PageHeader icon="cart" title="Ventas">
+      <PageHeader icon="cart" title="Ventas" help={SALES_HELP}>
         Escanee los productos, elija cómo paga el cliente y finalice la venta.
       </PageHeader>
 

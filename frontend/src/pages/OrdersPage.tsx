@@ -10,6 +10,27 @@ const TABS: { id: OrdersTab; label: string; stories: string }[] = [
   { id: 'proveedores', label: 'Proveedores', stories: 'HU-21' },
 ];
 
+/** La ayuda «?» de Pedidos (docs/PANTALLAS.md, regla 8). */
+const ORDERS_HELP = (
+  <>
+    <ol>
+      <li>
+        <strong>Pedido:</strong> se arma a un proveedor con sus productos y cantidades.
+      </li>
+      <li>
+        <strong>Entrega:</strong> lo que llega se registra con su factura y el día real; un pedido
+        puede llegar en varias entregas y queda «Parcial» hasta que llegue todo o se dé por
+        concluido.
+      </li>
+      <li>
+        <strong>Cargar al inventario:</strong> el stock sube recién aquí. Se puede cargar al
+        registrar la entrega o después («Carga pendiente»).
+      </li>
+    </ol>
+    <p>En Proveedores está a quién se le compra, qué le suministra y a qué costo.</p>
+  </>
+);
+
 /**
  * Pedidos: los pedidos a los proveedores y los proveedores a quienes se les
  * compra, en dos pestañas (docs/PANTALLAS.md, reglas 6 y 11). Se usan juntos y
@@ -34,6 +55,7 @@ export function OrdersPage() {
         'Al llegar la mercadería, registrar la entrada en Movimientos (con o sin pedido) y dejar el pedido como recibido, actualizando el stock y los lotes (HU-38).',
         'Comparar el costo de un mismo producto entre sus proveedores (HU-39).',
       ]}
+      help={ORDERS_HELP}
     >
       <div className="tabs" role="tablist" aria-label="Secciones de pedidos">
         {TABS.map((tab) => (
