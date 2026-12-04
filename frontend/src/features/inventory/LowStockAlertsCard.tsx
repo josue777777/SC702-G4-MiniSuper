@@ -53,7 +53,7 @@ export function LowStockAlertsCard() {
             <tbody>
               {pages.pageItems.map((alert) => (
                 <tr key={alert.productId}>
-                  <td>{alert.productCode}</td>
+                  <td className="table__code">{alert.productCode}</td>
                   <td>{alert.productName}</td>
                   <td className="table__number">
                     <span className="badge badge--error">{alert.stock}</span>

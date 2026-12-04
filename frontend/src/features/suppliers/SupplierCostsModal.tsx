@@ -91,7 +91,7 @@ export function SupplierCostsModal({ productId, productName, onClose }: Supplier
                         `+${formatMoney(item.difference)}`
                       )}
                     </td>
-                    <td>{formatDateTime(item.updatedAt)}</td>
+                    <td className="table__code">{formatDateTime(item.updatedAt)}</td>
                   </tr>
                 ))}
               </tbody>

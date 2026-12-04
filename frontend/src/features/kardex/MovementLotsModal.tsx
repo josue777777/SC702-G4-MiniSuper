@@ -36,8 +36,8 @@ export function MovementLotsModal({
           <tbody>
             {pages.pageItems.map((lot) => (
               <tr key={`${lot.lotNumber}-${lot.expirationDate ?? ''}`}>
-                <td>{lot.lotNumber}</td>
-                <td>{formatLotDate(lot.expirationDate)}</td>
+                <td className="table__code">{lot.lotNumber}</td>
+                <td className="table__code">{formatLotDate(lot.expirationDate)}</td>
                 <td className="table__number">{lot.quantity.toLocaleString('es-CR')}</td>
               </tr>
             ))}

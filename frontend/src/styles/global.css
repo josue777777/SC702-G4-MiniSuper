@@ -644,6 +644,18 @@ code {
   margin-bottom: 14px;
 }
 
+/* Grupo de herramientas de una barra (Conteo físico, Reporte, Etiquetas,
+   Exportar…): se mueven juntas a la segunda fila si no caben, alineadas a la
+   derecha como el resto de la barra. */
+.toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .toolbar__search {
   display: flex;
   align-items: center;
@@ -949,6 +961,13 @@ code {
 /* `.table .x` para ganarle a `.table th/td`, que alinea a la izquierda */
 .table .table__number {
   text-align: right;
+  white-space: nowrap;
+}
+
+/* Códigos, números de documento y fechas: en una sola línea (PED-0001, CND-026,
+   «3/12/26, 2:30 p. m.»). Partidos en dos se leen mal; si no caben, la tabla
+   hace scroll dentro de `.table-wrapper`. */
+.table .table__code {
   white-space: nowrap;
 }
 

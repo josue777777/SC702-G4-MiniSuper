@@ -212,7 +212,7 @@ export function ReceiveOrderModal({ order, busy, onSubmit, onClose }: ReceiveOrd
 
                   return (
                     <tr key={item.productId}>
-                      <td>{item.productCode}</td>
+                      <td className="table__code">{item.productCode}</td>
                       <td>{item.productName}</td>
                       <td className="table__number">{item.pendingQuantity}</td>
                       <td className="table__number">

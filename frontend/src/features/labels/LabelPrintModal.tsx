@@ -421,7 +421,7 @@ function ProductQuantities({
           <tbody>
             {pages.pageItems.map((product) => (
               <tr key={product.id}>
-                <td>{product.code}</td>
+                <td className="table__code">{product.code}</td>
                 <td>
                   {product.name}{' '}
                   {product.barcode === null ? (

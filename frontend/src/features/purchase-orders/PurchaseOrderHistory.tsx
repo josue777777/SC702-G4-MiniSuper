@@ -157,10 +157,10 @@ export function PurchaseOrderHistory({
             <tbody>
               {pages.pageItems.map((order) => (
                 <tr key={order.id}>
-                  <td>
+                  <td className="table__code">
                     <strong>{formatOrderNumber(order.number)}</strong>
                   </td>
-                  <td>{formatDateTime(order.createdAt)}</td>
+                  <td className="table__code">{formatDateTime(order.createdAt)}</td>
                   <td>{order.supplierName}</td>
                   <td>
                     {/*

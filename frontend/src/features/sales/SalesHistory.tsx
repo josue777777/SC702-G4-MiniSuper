@@ -200,10 +200,10 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
 
                     return (
                       <tr key={sale.id}>
-                        <td>
+                        <td className="table__code">
                           <strong>#{sale.number}</strong>
                         </td>
-                        <td>{formatSaleTime(sale.createdAt)}</td>
+                        <td className="table__code">{formatSaleTime(sale.createdAt)}</td>
                         <td>{sale.customer?.name ?? '—'}</td>
                         <td>
                           {first === undefined ? '—' : `${first.name} × ${first.quantity}`}

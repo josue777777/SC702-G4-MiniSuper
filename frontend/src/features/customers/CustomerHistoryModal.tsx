@@ -157,10 +157,10 @@ export function CustomerHistoryModal({ customer, onClose }: CustomerHistoryModal
 
                 return (
                   <tr key={sale.id}>
-                    <td>
+                    <td className="table__code">
                       <strong>#{sale.number}</strong>
                     </td>
-                    <td>{formatSaleDateTime(sale.createdAt)}</td>
+                    <td className="table__code">{formatSaleDateTime(sale.createdAt)}</td>
                     <td>
                       {first === undefined ? '—' : `${first.name} × ${first.quantity}`}
                       {more <= 0 ? null : (
