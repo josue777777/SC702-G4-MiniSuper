@@ -249,6 +249,7 @@ test('la caja permite asociar opcionalmente un cliente a una venta al contado', 
   await page.goto('/sales');
   await page.getByLabel('Código de barras o código del producto').fill('P001');
   await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Cantidad de Café molido 500 g')).toHaveValue('1');
   await page.getByRole('radio', { name: 'Efectivo' }).check();
   await page.getByLabel('Monto recibido').fill('1000.00');
   await page.getByLabel('Cliente (opcional)').selectOption(customerId);

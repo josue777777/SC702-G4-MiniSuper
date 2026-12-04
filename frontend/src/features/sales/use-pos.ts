@@ -106,8 +106,10 @@ export function usePos(onConfirmed?: (sale: Sale) => void) {
     method === 'CASH' && cashValid ? formatCents(toCents(cashReceived) - totalCents) : null;
   const selectedCustomer = customers.find((customer) => customer.id === customerId) ?? null;
 
+  // Con lecturas en cola no se cobra: el producto que falta entraría a la venta siguiente.
   const canConfirm =
     !submitting &&
+    !scanning &&
     cart.length > 0 &&
     method !== null &&
     (method !== 'CASH' || cashValid) &&
@@ -133,8 +135,16 @@ export function usePos(onConfirmed?: (sale: Sale) => void) {
     [applyCart, touch],
   );
 
-  /** Busca el código (leído o escrito) y lo agrega al carrito. */
-  const scan = useCallback(
+  /**
+   * Lecturas pendientes. Cada lectura espera a la anterior: un lector rápido (o
+   * una red lenta) puede mandar el siguiente código antes de que vuelva el
+   * primero y ninguno se puede perder ni entrar en otro orden.
+   */
+  const scanQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingScansRef = useRef(0);
+
+  /** Busca UN código (leído o escrito) y lo agrega al carrito. */
+  const lookupAndAdd = useCallback(
     async (rawCode: string): Promise<void> => {
       const code = rawCode.trim();
 
@@ -159,18 +169,42 @@ export function usePos(onConfirmed?: (sale: Sale) => void) {
         return;
       }
 
-      setScanning(true);
       setResult(null);
 
       try {
         addToCart(await salesService.lookupProduct(code));
       } catch (caught) {
         setNotice({ kind: 'error', text: describe(caught) });
-      } finally {
-        setScanning(false);
       }
     },
     [addToCart],
+  );
+
+  /**
+   * Pone la lectura en la cola y resuelve cuando ESA lectura terminó. Mientras
+   * quede alguna, `scanning` sigue en verdadero («Buscando…»), pero el campo y
+   * el Enter siguen aceptando códigos (HU-16).
+   */
+  const scan = useCallback(
+    (rawCode: string): Promise<void> => {
+      pendingScansRef.current += 1;
+      setScanning(true);
+
+      const done = scanQueueRef.current.then(() => lookupAndAdd(rawCode));
+
+      scanQueueRef.current = done
+        .catch(() => undefined)
+        .finally(() => {
+          pendingScansRef.current -= 1;
+
+          if (pendingScansRef.current === 0) {
+            setScanning(false);
+          }
+        });
+
+      return done;
+    },
+    [lookupAndAdd],
   );
 
   const changeQuantity = useCallback(

@@ -7,6 +7,49 @@ import type {
   SalesReportData,
 } from '../types/reports.js';
 
+/** Ventas por consulta al leer el detalle del reporte (ver `sales`). */
+const SALES_PER_QUERY = 4000;
+
+/** El detalle de un bloque de ventas (ver `sales`), en el mismo orden. */
+function salesBlock(
+  tx: Prisma.TransactionClient,
+  businessId: string,
+  ids: string[],
+  orderBy: Prisma.SaleOrderByWithRelationInput[],
+  lineFilter: Prisma.SaleItemWhereInput,
+) {
+  return tx.sale.findMany({
+    where: { id: { in: ids }, businessId },
+    orderBy,
+    select: {
+      id: true,
+      number: true,
+      createdAt: true,
+      paymentMethod: true,
+      customerId: true,
+      total: true,
+      creditPayments: {
+        where: { customer: { businessId } },
+        select: { customerId: true, amount: true },
+      },
+      items: {
+        where: lineFilter,
+        orderBy: [{ product: { code: 'asc' } }, { id: 'asc' }],
+        select: {
+          productId: true,
+          quantity: true,
+          unitPrice: true,
+          unitCost: true,
+          product: {
+            select: { code: true, name: true, category: { select: { name: true } } },
+          },
+          adjustments: { select: { quantity: true } },
+        },
+      },
+    },
+  });
+}
+
 /**
  * Capa de acceso a datos de los reportes comerciales (HU-28, HU-29, HU-30).
  *
@@ -68,41 +111,28 @@ export class ReportsRepository {
                 where: { id: filter.categoryId, businessId: this.businessId },
                 select: { name: true },
               });
-        const sales = await tx.sale.findMany({
-          where: {
-            businessId: this.businessId,
-            createdAt: { gte: start, lt: end },
-            status: { not: 'VOID' },
-            items: { some: lineFilter },
-          },
-          orderBy: [{ createdAt: 'desc' }, { number: 'desc' }],
-          select: {
-            id: true,
-            number: true,
-            createdAt: true,
-            paymentMethod: true,
-            customerId: true,
-            total: true,
-            creditPayments: {
-              where: { customer: { businessId: this.businessId } },
-              select: { customerId: true, amount: true },
-            },
-            items: {
-              where: lineFilter,
-              orderBy: [{ product: { code: 'asc' } }, { id: 'asc' }],
-              select: {
-                productId: true,
-                quantity: true,
-                unitPrice: true,
-                unitCost: true,
-                product: {
-                  select: { code: true, name: true, category: { select: { name: true } } },
-                },
-                adjustments: { select: { quantity: true } },
-              },
-            },
-          },
-        });
+        const where: Prisma.SaleWhereInput = {
+          businessId: this.businessId,
+          createdAt: { gte: start, lt: end },
+          status: { not: 'VOID' },
+          items: { some: lineFilter },
+        };
+        const orderBy: Prisma.SaleOrderByWithRelationInput[] = [
+          { createdAt: 'desc' },
+          { number: 'desc' },
+        ];
+        // Primero solo los ids (una consulta sin listas), después el detalle por
+        // bloques: PostgreSQL acepta como máximo 32 767 parámetros por consulta y
+        // Prisma carga las líneas con `IN (ids…)`, así que un año de ventas en un
+        // solo findMany falla con P2029.
+        const ids = await tx.sale.findMany({ where, orderBy, select: { id: true } });
+        const sales: SalesReportData['sales'] = [];
+
+        for (let from = 0; from < ids.length; from += SALES_PER_QUERY) {
+          const block = ids.slice(from, from + SALES_PER_QUERY).map((sale) => sale.id);
+
+          sales.push(...(await salesBlock(tx, this.businessId, block, orderBy, lineFilter)));
+        }
 
         return { businessName: business.name, categoryName: category?.name ?? null, sales };
       },
