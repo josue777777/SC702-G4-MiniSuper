@@ -137,6 +137,31 @@ export interface CreatePurchaseOrderPlan {
   items: { productId: string; quantity: number; unitCost: MoneyString }[];
 }
 
+/** Proveedor ACTIVO que suministra un producto, con su costo acordado (HU-23). */
+export interface CandidateSupplier {
+  supplierId: string;
+  supplierName: string;
+  unitCost: MoneyString;
+  /** Proveedor principal del producto (`SupplierProduct.isPreferred`). */
+  isPreferred: boolean;
+}
+
+/**
+ * Producto activo en su mínimo o por debajo (la regla de HU-08), tal como lo
+ * trae la base para armar la sugerencia de pedido (HU-23). `suppliers` tiene
+ * solo los proveedores activos; vacío si no le queda ninguno.
+ */
+export interface LowStockCandidate {
+  productId: string;
+  productCode: string;
+  productName: string;
+  stock: number;
+  minStock: number;
+  /** Stock máximo (HU-38); 0 = no definido. */
+  maxStock: number;
+  suppliers: CandidateSupplier[];
+}
+
 /** Lo que envía el formulario de recepción (HU-38). */
 export interface ReceiveOrderFields {
   invoiceNumber: string;
