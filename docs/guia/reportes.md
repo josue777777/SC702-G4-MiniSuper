@@ -19,6 +19,11 @@ En Reportes hay cuatro pestañas comerciales, solo para el Encargado (permiso
 Cada una tiene filtros (período, categoría, precio), resumen, gráfico, detalle por
 páginas, PDF (imprimir) y Excel (HU-40).
 
+Bajo el título, cada reporte dice la pregunta que responde y qué incluye
+(`DESCRIPTIONS` en `ReportResultView.tsx`). Ventas y Ganancias salen de las mismas
+ventas, pero los **fiados sin cobrar** solo cuentan en Ventas; por eso los dos
+subtítulos lo dicen y los totales no tienen por qué coincidir.
+
 Con el permiso `reports.inventory` (Encargado y Bodega) están además
 **Inventario** (HU-25) y **Conteos** (HU-10): los conteos físicos del período, con
 lo que decía el sistema, lo que se contó, la diferencia y su valor. Conteos usa el

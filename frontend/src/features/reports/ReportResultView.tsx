@@ -28,13 +28,23 @@ interface ReportResultViewProps {
   onDismissNotice: () => void;
 }
 
-/** Qué responde cada reporte, en una línea, bajo su título. */
+/**
+ * Bajo el título de cada reporte: la pregunta que responde y qué incluye, para
+ * que se distingan sin abrir «Cómo se calcula». Ventas y Ganancias salen de las
+ * mismas ventas, pero los fiados sin cobrar solo cuentan en Ventas: por eso los
+ * dos lo dicen (docs/PANTALLAS.md, regla 10).
+ */
 const DESCRIPTIONS: Record<ReportKind, string> = {
-  sales: 'Lo vendido en el período, línea por línea, con devoluciones.',
-  profits: 'Cuánto se ganó con lo cobrado en el período.',
-  'top-products': 'Los productos que más se vendieron en el período.',
-  'customer-debts': 'Lo que deben hoy los clientes por ventas fiadas.',
-  'physical-counts': 'Los conteos físicos del período y lo que dejaron de diferencia.',
+  sales:
+    '¿Cuánto se vendió? Todo lo del período, al contado y fiado aunque no se haya cobrado, ya restadas las devoluciones.',
+  profits:
+    '¿Cuánto quedó después del costo? Solo lo ya cobrado: los fiados pendientes no cuentan hasta que se paguen.',
+  'top-products':
+    '¿Qué productos salen más? Ordenados por unidades vendidas en el período, ya restadas las devoluciones.',
+  'customer-debts':
+    '¿Quién debe y cuánto? Los saldos de hoy por ventas fiadas, sin importar el período.',
+  'physical-counts':
+    '¿Cuadra lo contado con el sistema? Los conteos físicos del período y su diferencia en unidades y en dinero.',
 };
 
 /**

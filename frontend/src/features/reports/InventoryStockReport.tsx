@@ -298,7 +298,9 @@ export function InventoryStockReport({ initialCategoryId }: InventoryStockReport
         <header className="report-result__header">
           <div>
             <h3>Reporte de inventario</h3>
-            <p className="muted">Stock actual de los productos activos de {scope}.</p>
+            <p className="muted">
+              ¿Qué hay en bodega? El stock de hoy de los productos activos de {scope}.
+            </p>
           </div>
           <ReportActions
             title="Reporte de inventario"

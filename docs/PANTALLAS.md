@@ -310,6 +310,12 @@ sistemas de reportes habituales.
 | Filtros activos | Etiquetas que se quitan con ×, y «Limpiar filtros». |
 | ↻ Actualizar | Vuelve a consultar con los mismos filtros (trae, por ejemplo, una venta recién hecha). |
 
+Bajo el título de cada reporte va **la pregunta que responde y qué incluye**
+(«¿Cuánto se vendió? Todo lo del período, al contado y fiado aunque no se haya
+cobrado…»). Si dos reportes salen de los mismos datos pero cuentan distinto
+(Ventas y Ganancias, por los fiados sin cobrar), el subtítulo de cada uno lo
+dice: el usuario no tiene que abrir «Cómo se calcula» para saber cuál usar.
+
 **Toda pantalla que filtra una vista de datos por período o por varios
 criterios usa ese mismo panel**: Reportes, Historial de ventas e Historial de
 pedidos. Se arma con `FilterField` y `FilterStatus`
