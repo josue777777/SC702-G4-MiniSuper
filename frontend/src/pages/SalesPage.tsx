@@ -6,6 +6,7 @@ import { CartTable } from '../features/sales/CartTable';
 import { CheckoutPanel } from '../features/sales/CheckoutPanel';
 import { SaleResult } from '../features/sales/SaleResult';
 import { SalesHistory } from '../features/sales/SalesHistory';
+import { TotalBar } from '../features/sales/TotalBar';
 import { ProductSearchModal } from '../features/sales/ProductSearchModal';
 import { SCANNER_INPUT_ID, ScannerBar } from '../features/sales/ScannerBar';
 import { usePos } from '../features/sales/use-pos';
@@ -191,6 +192,12 @@ export function SalesPage() {
                 />
               </div>
             </div>
+
+            {/* Tablet: el total a la vista aunque el cobro quede debajo del carrito. */}
+            <TotalBar
+              total={pos.total}
+              units={pos.cart.reduce((sum, line) => sum + line.quantity, 0)}
+            />
           </>
         ) : (
           <SalesHistory

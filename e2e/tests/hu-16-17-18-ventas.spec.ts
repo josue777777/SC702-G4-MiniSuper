@@ -179,6 +179,51 @@ test.describe('HU-16 — venta con código de barras', () => {
     ]);
   });
 
+  test('en tablet el encabezado cabe en una línea y «Total a cobrar» queda siempre a la vista', async ({
+    page,
+  }) => {
+    // Tablet en horizontal: la caja va en una sola columna y el cobro queda abajo.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openSales(page);
+
+    // Encabezado: el nombre del negocio ocupa una sola línea y el usuario no se corta.
+    const title = page.locator('.topbar__title');
+    const lineHeight = await title.evaluate((node) =>
+      Number.parseFloat(getComputedStyle(node).lineHeight),
+    );
+    const titleBox = await title.boundingBox();
+
+    expect(titleBox?.height ?? 0).toBeLessThan(lineHeight * 1.5);
+    const userTruncated = await page
+      .locator('.topbar__user')
+      .evaluate((node) => node.scrollWidth > node.clientWidth);
+
+    expect(userTruncated).toBe(false);
+
+    // Con productos, el cobro queda fuera de la pantalla y aparece la barra con el total.
+    await addByField(page, CODE.coffee, 'Café molido 500 g');
+    await addByField(page, CODE.rice, 'Arroz 1 kg');
+    await addByField(page, CODE.milk, 'Leche entera 1 L');
+
+    const bar = page.getByRole('region', { name: 'Total de la venta' });
+
+    await expect(bar).toBeVisible();
+    await expect(bar).toContainText(/4\s900,00/); // 1500 + 900 + 2500
+    await expect(bar).toContainText('3 artículo(s)');
+    await saveEvidence(page, 'HU-16', 'HU-16-tablet-barra-total.png');
+
+    // «Ir a cobrar» baja hasta el cobro; con el visor a la vista, la barra se va.
+    await bar.getByRole('button', { name: 'Ir a cobrar' }).click();
+    await expect(page.getByRole('button', { name: 'Finalizar venta' })).toBeInViewport();
+    await expect(bar).toHaveCount(0);
+
+    // En computadora el cobro está a la derecha y la barra nunca aparece.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.getByTestId('cart-total')).toContainText(/4\s900,00/);
+    await expect(page.getByRole('region', { name: 'Total de la venta' })).toHaveCount(0);
+  });
+
   test('rechaza códigos inexistentes, dañados, inválidos y productos desactivados', async ({
     page,
   }) => {

@@ -280,6 +280,34 @@ code {
   margin: 12px clamp(14px, 3vw, 32px) 0;
 }
 
+/*
+ * Pantallas medianas (tablet): el nombre del negocio en una sola línea (con
+ * «…» si no cabe), el rol y el atajo Ctrl + K escondidos y el nombre de la
+ * persona completo, para que el encabezado no se parta en dos líneas.
+ */
+@media (max-width: 1180px) {
+  .topbar__title {
+    min-width: 0;
+    max-width: 24ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar__role {
+    display: none;
+  }
+
+  /* Si falta espacio, se acorta el nombre del negocio, nunca el de la persona. */
+  .topbar__user {
+    flex-shrink: 0;
+  }
+
+  .topbar__command kbd {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .topbar__title,
   .topbar__user {
@@ -2368,6 +2396,35 @@ tr.print-only-row {
 .pos__display-detail {
   font-size: 0.85rem;
   color: var(--color-sidebar-text);
+}
+
+/*
+ * Barra fija con el total (TotalBar): solo aparece mientras el visor del cobro
+ * está fuera de la pantalla, como en una tablet, donde el cobro va debajo del
+ * carrito. Mismo oscuro del visor.
+ */
+.pos__total-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--color-sidebar);
+  color: #fff;
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 18%);
+}
+
+.pos__total-bar-amount {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pos__total-bar-go {
+  margin-left: auto;
 }
 
 .pos__methods {
