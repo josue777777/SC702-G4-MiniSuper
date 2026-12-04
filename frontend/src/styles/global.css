@@ -430,9 +430,14 @@ code {
   letter-spacing: -0.01em;
 }
 
-.page-header p {
+.page-header__summary {
   margin: 0;
   color: var(--color-muted);
+}
+
+/* Título con su «?» (PageHeader con `help`): el mismo espacio bajo el título. */
+.page-header__title {
+  margin-bottom: 6px;
 }
 
 .card {
@@ -4125,11 +4130,13 @@ fieldset.filter-bar__field {
 }
 
 .help-tip__body p,
-.help-tip__body ul {
+.help-tip__body ul,
+.help-tip__body ol {
   margin: 0 0 6px;
 }
 
-.help-tip__body ul {
+.help-tip__body ul,
+.help-tip__body ol {
   padding-left: 18px;
 }
 

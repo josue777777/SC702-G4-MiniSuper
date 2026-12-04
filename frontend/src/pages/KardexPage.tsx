@@ -16,6 +16,34 @@ import { kardexService } from '../services/kardex.service';
 import type { KardexAmounts, KardexProduct } from '../types/kardex';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Movimientos (docs/PANTALLAS.md, regla 8). */
+const MOVEMENTS_HELP = (
+  <>
+    <p>Es el historial de cada producto: todo lo que entró y salió, y cuánto quedó.</p>
+    <ul>
+      <li>
+        <strong>Stock final</strong> es lo que quedó después de esa línea; lo que había antes es el
+        stock final de la línea de abajo.
+      </li>
+      <li>
+        <strong>+ Ingreso:</strong> una compra directa, sin pedido, con su factura y sus lotes.
+      </li>
+      <li>
+        <strong>− Egreso:</strong> una salida que no es venta (vencido, traslado o devolución al
+        proveedor), de un lote elegido.
+      </li>
+      <li>
+        <strong>Carga de pedido:</strong> sube al inventario una entrega registrada en Pedidos.
+      </li>
+      <li>Las ventas y devoluciones de la caja aparecen solas.</li>
+    </ul>
+    <p>
+      Cada entrada guarda sus <strong>lotes</strong> con su vencimiento; el stock es la suma de los
+      lotes y las ventas salen del que vence primero.
+    </p>
+  </>
+);
+
 /**
  * Ventana abierta: ingreso o egreso de UN producto, la carga de un pedido
  * completo o la última verificación de una entrega que viene de Pedidos.
@@ -129,7 +157,7 @@ export function KardexPage() {
 
   return (
     <>
-      <PageHeader icon="swap" title="Movimientos">
+      <PageHeader icon="swap" title="Movimientos" help={MOVEMENTS_HELP}>
         Entradas y salidas del inventario, con el saldo después de cada una.
       </PageHeader>
 

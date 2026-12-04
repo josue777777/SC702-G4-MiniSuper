@@ -5,6 +5,26 @@ import { useDashboard } from '../features/dashboard/use-dashboard';
 import { formatMoney } from '../features/products/money';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Panel principal (docs/PANTALLAS.md, regla 8). */
+const DASHBOARD_HELP = (
+  <>
+    <p>Junta lo que necesita atención hoy, de lo más grave a lo menos grave:</p>
+    <ul>
+      <li>
+        <strong>Crítico:</strong> productos vencidos o agotados.
+      </li>
+      <li>
+        <strong>Atención:</strong> stock en su mínimo, facturas sin cargar al inventario y lo que
+        vence en menos de 15 días.
+      </li>
+      <li>
+        <strong>Aviso:</strong> pedidos que esperan mercadería.
+      </li>
+    </ul>
+    <p>Se ven las 3 primeras; el resto, en «Ver todo». Se actualiza solo cada 15 segundos.</p>
+  </>
+);
+
 /**
  * Pantalla de inicio con «foco»: primero lo urgente del día (como mucho tres
  * cosas, cada una con su acción a la mano), después el resumen de ventas de
@@ -23,7 +43,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader icon="home" title="Panel principal">
+      <PageHeader icon="home" title="Panel principal" help={DASHBOARD_HELP}>
         Lo que necesita atención hoy. Se actualiza solo. Para ir a cualquier parte, pulse{' '}
         <kbd>Ctrl</kbd> + <kbd>K</kbd>.
       </PageHeader>

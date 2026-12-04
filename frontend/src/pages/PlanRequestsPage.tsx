@@ -8,6 +8,16 @@ import { platformService } from '../services/platform.service';
 import type { PlanRequest } from '../types/platform';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Solicitudes (docs/PANTALLAS.md, regla 8). */
+const REQUESTS_HELP = (
+  <>
+    <p>
+      Cuando un negocio necesita más usuarios, su Encargado lo pide desde Configuración › General.
+      Al aprobar, sube el nivel de cuenta de ese negocio; al rechazar, queda igual.
+    </p>
+  </>
+);
+
 type Filter = 'PENDING' | 'ALL';
 
 function describeError(error: unknown): string {
@@ -47,7 +57,7 @@ export function PlanRequestsPage() {
 
   return (
     <>
-      <PageHeader icon="inbox" title="Solicitudes">
+      <PageHeader icon="inbox" title="Solicitudes" help={REQUESTS_HELP}>
         Los Encargados piden más usuarios para su negocio; aquí se aprueban o rechazan.
       </PageHeader>
 

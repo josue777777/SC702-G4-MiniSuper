@@ -240,3 +240,36 @@ test('Ayuda «?»: la explicación no ocupa la pantalla, se abre a pedido y se c
   await page.getByRole('heading', { name: 'Reportes', level: 1 }).click();
   await expect(bubble).toHaveCount(0);
 });
+
+test('Ayuda «?» de cada pantalla: junto al título, explica los conceptos sin ocupar la pantalla', async ({
+  page,
+}) => {
+  const screens = [
+    {
+      path: '/movimientos',
+      title: 'Movimientos',
+      says: 'lo que había antes es el stock final de la línea de abajo',
+    },
+    { path: '/orders', title: 'Pedidos', says: 'el stock sube recién aquí' },
+    { path: '/customers', title: 'Clientes', says: 'No puede superar la deuda' },
+  ];
+
+  for (const screen of screens) {
+    await page.goto(screen.path);
+
+    const help = page.getByRole('button', { name: `¿Cómo funciona ${screen.title}?` });
+    const bubble = page.getByRole('dialog', { name: `¿Cómo funciona ${screen.title}?` });
+
+    // El título sigue siendo solo el nombre de la pantalla.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      new RegExp(`^›?\\s*${screen.title}$`),
+    );
+    await expect(bubble).toHaveCount(0);
+
+    await help.click();
+    await expect(bubble).toContainText(screen.says);
+    await bubble.getByRole('button', { name: 'Cerrar ayuda' }).click();
+    await expect(bubble).toHaveCount(0);
+    await expect(help).toBeFocused();
+  }
+});

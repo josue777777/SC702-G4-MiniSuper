@@ -268,6 +268,15 @@ los mismos datos pero cuentan distinto (Ventas y Ganancias, por los fiados sin
 cobrar), el «?» de cada una lo dice, para que se sepa cuál usar. El «?» va **al
 lado** del título (`.title-with-help`), no dentro del `<h2>`/`<h3>`.
 
+**Cada pantalla tiene su «?»** junto al título principal: `PageHeader` recibe
+`help` y muestra «¿Cómo funciona {pantalla}?». Lleva cómo se usa la pantalla y
+los conceptos que pueden confundir, en 3 a 5 puntos (en Movimientos, qué es el
+stock final, qué son Ingreso, Egreso y Carga de pedido y cómo salen los lotes; en
+Pedidos, que el stock sube recién al cargar la entrega). El texto sale de la guía
+del módulo (`docs/guia/`): si cambia la regla, cambian los dos. Una sección
+dentro de la pantalla (un reporte, el total del día) puede tener además su
+propio «?».
+
 Además:
 
 - **Un dato principal destacado** y el resto como detalle (Reportes: la ganancia
