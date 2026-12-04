@@ -4110,6 +4110,19 @@ fieldset.filter-bar__field {
   font-weight: 400;
   line-height: 1.45;
   text-align: left;
+  /* Al desplazarse para verse completo (HelpTip), deja aire con el borde. */
+  scroll-margin: 12px;
+}
+
+/* Franja invisible bajo el globo: dentro de una ventana con scroll, hace que
+   se pueda bajar 12 px más, para que el globo no quede pegado al borde. */
+.help-tip__panel::after {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 1px;
+  height: 12px;
+  content: '';
 }
 
 .help-tip__head {

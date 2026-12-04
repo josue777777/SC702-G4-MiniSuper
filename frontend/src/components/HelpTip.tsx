@@ -4,7 +4,7 @@
  * necesario; quien tiene la duda la resuelve con un clic, sin que el resto vea
  * párrafos que no pidió.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 interface HelpTipProps {
   /**
@@ -19,7 +19,8 @@ interface HelpTipProps {
 /**
  * El «?» y su globo. Se cierra con ✕, con Esc o tocando fuera, y el foco vuelve
  * al «?» para seguir con el teclado. Dentro de una ventana, Esc cierra la
- * ayuda y no la ventana. El contenido se dibuja solo mientras está
+ * ayuda y no la ventana. Si el globo no cabe a la vista, se desplaza hasta
+ * que se lee completo. El contenido se dibuja solo mientras está
  * abierto.
  *
  * Va AL LADO del título (dentro de `.title-with-help`), no dentro del `<h2>` o
@@ -38,6 +39,15 @@ export function HelpTip({ label, children }: HelpTipProps) {
   const panelId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Si el globo queda cortado (al pie de una ventana con scroll, o de la
+  // pantalla), se desplaza lo justo para que se lea completo.
+  useLayoutEffect(() => {
+    if (open) {
+      panel.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -86,7 +96,7 @@ export function HelpTip({ label, children }: HelpTipProps) {
         ?
       </button>
       {open ? (
-        <div id={panelId} className="help-tip__panel" role="dialog" aria-label={label}>
+        <div ref={panel} id={panelId} className="help-tip__panel" role="dialog" aria-label={label}>
           <div className="help-tip__head">
             <strong>{label}</strong>
             <button
