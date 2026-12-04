@@ -36,8 +36,9 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   (Movimientos › Ingreso). Con un solo proveedor lo dice: no hay con quién comparar.
   Cada proveedor que no es el principal tiene «Usar como principal»: cierra la
   comparación y abre «Modificar producto» con ese proveedor ya elegido y su costo en
-  «Precio de compra»; junto al selector dice qué va a pasar («El precio de compra pasa a
-  ₡950,00, lo que cobra …; … queda como proveedor secundario, con su costo»). Nada cambia
+  «Precio de compra»; junto al selector dice qué va a pasar («El precio de compra baja de
+  ₡980,00 a ₡950,00 (₡30,00 menos por unidad), lo que cobra …; … queda como proveedor
+  secundario, con su costo»). Nada cambia
   hasta «Guardar cambios» (y solo si el rol puede modificar productos). Ver «Cambiar el
   proveedor principal» más abajo.
 - **Lotes con vencimiento** (HU-38): en «Registrar entrega» cada producto lleva su
@@ -268,9 +269,18 @@ Después: Arroz ₡950 · Comercial del Valle ₡950 (principal) · Distribuidor
 ```
 
 En la pantalla, `ProductForm` pide lo que cobra cada proveedor (lo mismo que Comparar
-costos) y, al elegir otro principal, pone su costo en «Precio de compra»; el aviso lo
-arma `describePrincipalChange` (`product-form.ts`). Volver al principal guardado
-devuelve el precio guardado. Sin el permiso de compras el formulario funciona igual, sin
+costos) y, al elegir otro principal, pone su costo en «Precio de compra». El aviso lo
+arma `describePrincipalChange` (`product-form.ts`) y sale **solo** si en ese momento el
+elegido es distinto del principal guardado (volver al guardado lo quita, y al crear un
+producto no hay aviso):
+
+| El elegido cobra… | Aviso |
+|---|---|
+| Menos | Verde (`alert--success`): «baja de ₡980,00 a ₡950,00 (₡30,00 menos por unidad)» |
+| Más | Amarillo (`alert--warning`): «sube … (₡30,50 más por unidad)». No es rojo: el rojo es para lo que impide guardar, y a veces conviene pagar más |
+| Lo mismo, o todavía no lo vende | Gris (`hint muted`) |
+
+Volver al principal guardado devuelve el precio guardado. Sin el permiso de compras el formulario funciona igual, sin
 precargar el costo.
 
 ### Total del pedido (`calculateTotal` en el servidor, `calculateOrderTotal` en la pantalla)

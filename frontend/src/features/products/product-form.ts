@@ -154,31 +154,52 @@ export function describeMargin(price: string, cost: string): ProductMargin | nul
   };
 }
 
+/** Cómo se ve el aviso: verde si baja, amarillo si sube, gris si no cambia o no se sabe. */
+export type PrincipalChangeTone = 'cheaper' | 'pricier' | 'neutral';
+
+/** Aviso de cambio de proveedor principal, listo para mostrar. */
+export interface PrincipalChangeNote {
+  tone: PrincipalChangeTone;
+  text: string;
+}
+
+/** Monto en céntimos, para comparar y restar sin errores de coma flotante. */
+function toCents(amount: string): number {
+  return Math.round(Number(amount) * 100);
+}
+
 /**
  * Qué va a pasar al guardar con otro proveedor principal (HU-02, HU-39), dicho
- * junto al selector antes de confirmar. `null` si no hay cambio de principal
- * (o es un alta).
+ * junto al selector antes de confirmar. Sale SOLO si en ese momento se eligió
+ * un principal distinto al guardado; `null` si no (o si es un alta).
  *
- * - Si el elegido ya vende el producto, el precio de compra pasa a lo que él cobra.
- * - Si todavía no lo vende, se agrega con el precio de compra indicado.
- * - En los dos casos el principal anterior queda como secundario, con su costo.
+ * - Si el elegido ya vende el producto, dice cuánto sube o baja el precio de
+ *   compra por unidad: verde si baja (`cheaper`), amarillo si sube (`pricier`;
+ *   no es un error, a veces conviene), gris si queda igual.
+ * - Si todavía no lo vende, se agrega con el precio de compra indicado (gris).
+ * - En todos los casos el principal anterior queda como secundario, con su costo.
  *
  * @example
  * describePrincipalChange({
- *   mode: 'edit', savedSupplierId: 'A', chosenSupplierId: 'B', chosenCost: '950.00',
+ *   mode: 'edit', savedSupplierId: 'A', chosenSupplierId: 'B',
+ *   savedCost: '980.00', chosenCost: '950.00',
  *   suppliers: [{ id: 'A', name: 'Distribuidora Central' }, { id: 'B', name: 'Comercial del Valle' }],
  * });
- * // "El precio de compra pasa a ₡950,00, lo que cobra Comercial del Valle.
- * //  Distribuidora Central queda como proveedor secundario, con su costo."
+ * // { tone: 'cheaper', text: "El precio de compra baja de ₡980,00 a ₡950,00 (₡30,00 menos por
+ * //   unidad), lo que cobra Comercial del Valle. Distribuidora Central queda como proveedor
+ * //   secundario, con su costo." }
  */
 export function describePrincipalChange(change: {
   mode: 'create' | 'edit';
   savedSupplierId: string;
   chosenSupplierId: string;
   suppliers: { id: string; name: string }[];
+  /** Precio de compra guardado del producto. */
+  savedCost: string;
+  /** Lo que cobra el elegido, o `undefined` si todavía no vende el producto. */
   chosenCost: string | undefined;
-}): string | null {
-  const { mode, savedSupplierId, chosenSupplierId, suppliers, chosenCost } = change;
+}): PrincipalChangeNote | null {
+  const { mode, savedSupplierId, chosenSupplierId, suppliers, savedCost, chosenCost } = change;
 
   if (mode === 'create' || chosenSupplierId === '' || chosenSupplierId === savedSupplierId) {
     return null;
@@ -187,12 +208,33 @@ export function describePrincipalChange(change: {
   const nameOf = (id: string) => suppliers.find((supplier) => supplier.id === id)?.name ?? '';
   const chosen = nameOf(chosenSupplierId);
   const previous = nameOf(savedSupplierId);
-  const first =
-    chosenCost === undefined
-      ? `${chosen} todavía no vende este producto: se agrega con el precio de compra de la pestaña Precios.`
-      : `El precio de compra pasa a ${formatMoney(chosenCost)}, lo que cobra ${chosen}.`;
+  const secondary =
+    previous === '' ? '' : ` ${previous} queda como proveedor secundario, con su costo.`;
 
-  return previous === ''
-    ? first
-    : `${first} ${previous} queda como proveedor secundario, con su costo.`;
+  if (chosenCost === undefined) {
+    return {
+      tone: 'neutral',
+      text: `${chosen} todavía no vende este producto: se agrega con el precio de compra de la pestaña Precios.${secondary}`,
+    };
+  }
+
+  const difference = toCents(chosenCost) - toCents(savedCost);
+  const gap = formatMoney((Math.abs(difference) / 100).toFixed(2));
+
+  if (difference === 0) {
+    return {
+      tone: 'neutral',
+      text: `El precio de compra sigue en ${formatMoney(chosenCost)}, lo mismo que cobra ${chosen}.${secondary}`,
+    };
+  }
+
+  return difference < 0
+    ? {
+        tone: 'cheaper',
+        text: `El precio de compra baja de ${formatMoney(savedCost)} a ${formatMoney(chosenCost)} (${gap} menos por unidad), lo que cobra ${chosen}.${secondary}`,
+      }
+    : {
+        tone: 'pricier',
+        text: `El precio de compra sube de ${formatMoney(savedCost)} a ${formatMoney(chosenCost)} (${gap} más por unidad), lo que cobra ${chosen}.${secondary}`,
+      };
 }
