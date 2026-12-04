@@ -6,6 +6,7 @@ import type {
   ReportSummary,
   ReportTotal,
 } from '../../types/reports';
+import { HelpTip } from '../../components/HelpTip';
 import { ReportActions } from './ReportActions';
 import { ReportChartView } from './ReportChartView';
 import { ReportDetail } from './ReportDetail';
@@ -29,22 +30,39 @@ interface ReportResultViewProps {
 }
 
 /**
- * Bajo el título de cada reporte: la pregunta que responde y qué incluye, para
- * que se distingan sin abrir «Cómo se calcula». Ventas y Ganancias salen de las
- * mismas ventas, pero los fiados sin cobrar solo cuentan en Ventas: por eso los
- * dos lo dicen (docs/PANTALLAS.md, regla 10).
+ * Cada reporte, en dos niveles (docs/PANTALLAS.md, regla 8):
+ *
+ * - `short`: una línea bajo el título, siempre visible.
+ * - `answers`: la pregunta que responde y qué incluye, dentro del «?». Ventas y
+ *   Ganancias salen de las mismas ventas, pero los fiados sin cobrar solo
+ *   cuentan en Ventas: aquí se dice, para que se sepa cuál usar.
  */
-const DESCRIPTIONS: Record<ReportKind, string> = {
-  sales:
-    '¿Cuánto se vendió? Todo lo del período, al contado y fiado aunque no se haya cobrado, ya restadas las devoluciones.',
-  profits:
-    '¿Cuánto quedó después del costo? Solo lo ya cobrado: los fiados pendientes no cuentan hasta que se paguen.',
-  'top-products':
-    '¿Qué productos salen más? Ordenados por unidades vendidas en el período, ya restadas las devoluciones.',
-  'customer-debts':
-    '¿Quién debe y cuánto? Los saldos de hoy por ventas fiadas, sin importar el período.',
-  'physical-counts':
-    '¿Cuadra lo contado con el sistema? Los conteos físicos del período y su diferencia en unidades y en dinero.',
+const DESCRIPTIONS: Record<ReportKind, { short: string; answers: string }> = {
+  sales: {
+    short: 'Cuánto se vendió en el período.',
+    answers:
+      'Responde «¿cuánto se vendió?». Incluye todo lo del período, al contado y fiado aunque no se haya cobrado, ya restadas las devoluciones.',
+  },
+  profits: {
+    short: 'Cuánto quedó después del costo, de lo ya cobrado.',
+    answers:
+      'Responde «¿cuánto quedó después de pagar la mercadería?». Solo cuenta lo ya cobrado: los fiados pendientes no entran hasta que se paguen, por eso puede ser menor que Ventas.',
+  },
+  'top-products': {
+    short: 'Qué productos salen más.',
+    answers:
+      'Responde «¿qué productos salen más?». Los ordena por unidades vendidas en el período, ya restadas las devoluciones.',
+  },
+  'customer-debts': {
+    short: 'Quién debe y cuánto, hoy.',
+    answers:
+      'Responde «¿quién debe y cuánto?». Son los saldos de hoy por ventas fiadas, sin importar el período elegido.',
+  },
+  'physical-counts': {
+    short: 'Si lo contado cuadra con el sistema.',
+    answers:
+      'Responde «¿cuadra lo contado con el sistema?». Los conteos físicos del período y su diferencia en unidades y en dinero.',
+  },
 };
 
 /**
@@ -53,7 +71,7 @@ const DESCRIPTIONS: Record<ReportKind, string> = {
  *
  * Poco texto en pantalla (docs/PANTALLAS.md): el dato principal destacado y el
  * resto como detalle; los avisos solo cuando aplican a este resultado; y la
- * explicación del cálculo, con sus notas técnicas completas, a pedido.
+ * explicación del cálculo, con sus notas técnicas completas, a pedido en el «?».
  */
 export function ReportResultView({
   report,
@@ -81,8 +99,27 @@ export function ReportResultView({
     >
       <header className="report-result__header">
         <div>
-          <h3>{report.title}</h3>
-          <p className="muted">{DESCRIPTIONS[report.kind]}</p>
+          <div className="title-with-help">
+            <h3>{report.title}</h3>
+            <HelpTip label="¿Qué muestra este reporte?">
+              <p>{DESCRIPTIONS[report.kind].answers}</p>
+              <ul>
+                {report.help.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+              {/* El detalle completo para quien lo necesite; también va en el Excel. */}
+              <details className="disclosure report-result__notices">
+                <summary>Notas técnicas</summary>
+                <ul>
+                  {report.notices.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              </details>
+            </HelpTip>
+          </div>
+          <p className="muted">{DESCRIPTIONS[report.kind].short}</p>
         </div>
         <ReportActions
           title={report.title}
@@ -143,24 +180,6 @@ export function ReportResultView({
           {warning}
         </p>
       ))}
-
-      <details className="disclosure report-result__help">
-        <summary>ⓘ Cómo se calcula</summary>
-        <ul>
-          {report.help.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ul>
-        {/* El detalle completo para quien lo necesite; también va en el Excel. */}
-        <details className="disclosure report-result__notices">
-          <summary>Notas técnicas</summary>
-          <ul>
-            {report.notices.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </details>
-      </details>
 
       {report.rowCount === 0 ? (
         <p className="muted" role="status">

@@ -155,15 +155,19 @@ const visibles = lista.filter((c) => matchesSearch(busqueda, c.name, c.phone));
 
 ## Regla 4: lo secundario, plegado; dentro de una tabla o de una ventana, nada se despliega
 
-Textos de ayuda y secciones secundarias de una pantalla se pliegan con
-`<details className="disclosure">`:
+Los **textos de ayuda** van en el «?» junto al título (`HelpTip`, regla 8):
 
 ```tsx
-<details className="disclosure">
-  <summary>ⓘ Qué incluye este total</summary>
-  <p>…</p>
-</details>
+<div className="title-with-help">
+  <h3>Reporte de ventas</h3>
+  <HelpTip label="¿Qué muestra este reporte?">
+    <p>…</p>
+  </HelpTip>
+</div>
 ```
+
+Las **secciones secundarias** (un detalle largo, una lista de productos) se
+pliegan con `<details className="disclosure">` («Ver detalle (120 filas)»).
 
 Pregunta guía: **¿el usuario necesita esto para la tarea principal de la
 pantalla, o solo si quiere ir más a fondo?** Si es lo segundo, se pliega.
@@ -252,10 +256,17 @@ pantalla.
 
 | Tipo de texto | Dónde va | Ejemplo |
 | --- | --- | --- |
-| Explicación de cómo se calcula algo | Plegada: `ⓘ Cómo se calcula`, en el lenguaje del usuario y en 2 o 3 frases | Reportes, «ⓘ Qué incluye este total» en Ventas |
-| Detalle técnico o límites del sistema | Dentro de esa ayuda, en «Notas técnicas», y en el Excel; nunca abierto | «LIMITACIÓN (HU-19)…» |
+| Qué es esto y cómo se calcula | En el **«?»** junto al título (`HelpTip`): un globo que se abre a pedido y se cierra con ✕, Esc o tocando fuera. Empieza por la pregunta que responde y qué incluye, en 2 o 3 frases | Cada reporte («¿Qué muestra este reporte?»), «¿Qué incluye este total?» en el Historial de ventas |
+| Detalle técnico o límites del sistema | Dentro de ese globo, en «Notas técnicas», y en el Excel; nunca abierto | «LIMITACIÓN (HU-19)…» |
 | Advertencia | Visible, pero **solo si aplica a lo que se está viendo**, y diciendo qué hacer | «2 productos sin costo registrado: … Registre su costo en Inventario.» |
 | Tareas del equipo («Pendiente de implementar») | Solo en desarrollo (`PendingWork`) | Clientes, Pedidos, Reportes |
+
+El «?» es **la única forma de pedir ayuda** en el sistema: no se usan párrafos
+de explicación abiertos ni desplegables «ⓘ …» sueltos. Bajo el título queda una
+sola línea corta («Cuánto se vendió en el período.»). Si dos vistas salen de
+los mismos datos pero cuentan distinto (Ventas y Ganancias, por los fiados sin
+cobrar), el «?» de cada una lo dice, para que se sepa cuál usar. El «?» va **al
+lado** del título (`.title-with-help`), no dentro del `<h2>`/`<h3>`.
 
 Además:
 
@@ -309,12 +320,6 @@ sistemas de reportes habituales.
 | Sin parpadeo | Mientras llega el resultado nuevo, el anterior queda a la vista, atenuado, con «Actualizando…». «Ver detalle» no se cierra. |
 | Filtros activos | Etiquetas que se quitan con ×, y «Limpiar filtros». |
 | ↻ Actualizar | Vuelve a consultar con los mismos filtros (trae, por ejemplo, una venta recién hecha). |
-
-Bajo el título de cada reporte va **la pregunta que responde y qué incluye**
-(«¿Cuánto se vendió? Todo lo del período, al contado y fiado aunque no se haya
-cobrado…»). Si dos reportes salen de los mismos datos pero cuentan distinto
-(Ventas y Ganancias, por los fiados sin cobrar), el subtítulo de cada uno lo
-dice: el usuario no tiene que abrir «Cómo se calcula» para saber cuál usar.
 
 **Toda pantalla que filtra una vista de datos por período o por varios
 criterios usa ese mismo panel**: Reportes, Historial de ventas e Historial de

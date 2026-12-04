@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FilterStatus } from '../../components/FilterBar';
+import { HelpTip } from '../../components/HelpTip';
 import { ApiError } from '../../services/api-client';
 import { productsService } from '../../services/products.service';
 import { reportsService } from '../../services/reports.service';
@@ -297,10 +298,24 @@ export function InventoryStockReport({ initialCategoryId }: InventoryStockReport
       >
         <header className="report-result__header">
           <div>
-            <h3>Reporte de inventario</h3>
-            <p className="muted">
-              ¿Qué hay en bodega? El stock de hoy de los productos activos de {scope}.
-            </p>
+            <div className="title-with-help">
+              <h3>Reporte de inventario</h3>
+              <HelpTip label="¿Qué muestra este reporte?">
+                <p>
+                  Responde «¿qué hay en bodega?». El stock de hoy de los productos activos de{' '}
+                  {scope}.
+                </p>
+                <ul>
+                  <li>Solo productos activos: es el inventario disponible para vender.</li>
+                  <li>Vencimientos y stock bajo respetan la misma categoría.</li>
+                  <li>
+                    El PDF y el Excel llevan el detalle completo, con las columnas y secciones
+                    elegidas.
+                  </li>
+                </ul>
+              </HelpTip>
+            </div>
+            <p className="muted">Qué hay en bodega hoy, de {scope}.</p>
           </div>
           <ReportActions
             title="Reporte de inventario"
@@ -336,17 +351,6 @@ export function InventoryStockReport({ initialCategoryId }: InventoryStockReport
             </button>
           </div>
         )}
-
-        <details className="disclosure report-result__help">
-          <summary>ⓘ Qué incluye</summary>
-          <ul>
-            <li>Solo productos activos: es el inventario disponible para vender.</li>
-            <li>Vencimientos y stock bajo respetan la misma categoría.</li>
-            <li>
-              El PDF y el Excel llevan el detalle completo, con las columnas y secciones elegidas.
-            </li>
-          </ul>
-        </details>
 
         {view.phase === 'loading' && ready === null ? (
           <p className="muted" role="status">

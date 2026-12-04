@@ -210,3 +210,33 @@ test('Pedidos: Pedidos y Proveedores son pestañas de una sola pantalla', async 
     'true',
   );
 });
+
+test('Ayuda «?»: la explicación no ocupa la pantalla, se abre a pedido y se cierra con Esc o tocando fuera', async ({
+  page,
+}) => {
+  await page.goto('/reports');
+
+  const help = page.getByRole('button', { name: '¿Qué muestra este reporte?' });
+  const bubble = page.getByRole('dialog', { name: '¿Qué muestra este reporte?' });
+
+  // Cerrada: solo el «?» y una línea bajo el título.
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+  await expect(bubble).toHaveCount(0);
+
+  // A pedido: dice qué incluye Ventas (también los fiados sin cobrar).
+  await help.click();
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  await expect(bubble).toContainText('al contado y fiado aunque no se haya cobrado');
+
+  // Esc la cierra y el foco vuelve al «?».
+  await page.keyboard.press('Escape');
+  await expect(bubble).toHaveCount(0);
+  await expect(help).toBeFocused();
+
+  // Ganancias explica por qué puede ser menor que Ventas; tocar fuera la cierra.
+  await page.getByRole('tab', { name: 'Ganancias', exact: true }).click();
+  await help.click();
+  await expect(bubble).toContainText('los fiados pendientes no entran hasta que se paguen');
+  await page.getByRole('heading', { name: 'Reportes', level: 1 }).click();
+  await expect(bubble).toHaveCount(0);
+});
