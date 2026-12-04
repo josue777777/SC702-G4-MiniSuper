@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { HelpTip } from './HelpTip';
 
 interface ModalProps {
   title: string;
@@ -6,6 +7,14 @@ interface ModalProps {
   children: ReactNode;
   /** `wide` para ventanas con tablas (conteo, vencimientos). */
   size?: 'normal' | 'wide';
+  /**
+   * La ayuda de la ventana (docs/PANTALLAS.md, regla 8): cómo se llena y qué
+   * pasa al confirmar. Si se da, un «?» junto al título la abre; así la
+   * ventana no lleva párrafos de explicación a la vista.
+   */
+  help?: ReactNode;
+  /** La pregunta del «?» (por omisión, «¿Cómo funciona esta ventana?»). */
+  helpLabel?: string;
 }
 
 /**
@@ -21,8 +30,23 @@ interface ModalProps {
  * Un campo con `data-autofocus` queda con el foco al abrirla (se puede
  * escribir de inmediato, sin el ratón). `autoFocus` de React no sirve aquí:
  * enfoca antes de que la ventana se abra.
+ *
+ * Con `help`, junto al título va el «?» de la ventana (`HelpTip`); Esc con la
+ * ayuda abierta cierra solo la ayuda, no la ventana.
+ *
+ * @example
+ * <Modal title="Registrar entrega" help={<p>Anote lo que realmente llegó.</p>} onClose={close}>
+ *   …
+ * </Modal>
  */
-export function Modal({ title, onClose, children, size = 'normal' }: ModalProps) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  size = 'normal',
+  help,
+  helpLabel = '¿Cómo funciona esta ventana?',
+}: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -55,7 +79,14 @@ export function Modal({ title, onClose, children, size = 'normal' }: ModalProps)
       }}
     >
       <header className="modal__header">
-        <h2>{title}</h2>
+        {help === undefined ? (
+          <h2>{title}</h2>
+        ) : (
+          <div className="title-with-help">
+            <h2>{title}</h2>
+            <HelpTip label={helpLabel}>{help}</HelpTip>
+          </div>
+        )}
         <button type="button" className="modal__close" onClick={onClose} aria-label="Cerrar">
           ×
         </button>

@@ -4,6 +4,20 @@ import { ProfileForm } from '../features/profile/ProfileForm';
 import { useProfile } from '../features/profile/use-profile';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Mi perfil (docs/PANTALLAS.md, regla 8). */
+const PROFILE_HELP = (
+  <>
+    <p>
+      Sus datos solo los cambia usted. El correo sirve para entrar y para recuperar la contraseña si
+      la olvida.
+    </p>
+    <p>
+      Los usuarios del negocio y sus permisos se administran en Configuración › Usuarios, si su rol
+      lo permite.
+    </p>
+  </>
+);
+
 /**
  * Perfil del usuario: nombre, correo y contraseña (HU-14). Requiere sesión.
  * Con una contraseña temporal es la única pantalla disponible hasta cambiarla.
@@ -24,7 +38,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <PageHeader icon="user" title="Mi perfil">
+      <PageHeader icon="user" title="Mi perfil" help={PROFILE_HELP}>
         Mantenga actualizados su nombre, su correo y su contraseña.
       </PageHeader>
 

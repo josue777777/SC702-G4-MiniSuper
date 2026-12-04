@@ -16,6 +16,15 @@ import { formatOrderNumber, STATUS_LABELS } from '../purchase-orders/purchase-or
 import { ReceiveOrderModal } from '../purchase-orders/ReceiveOrderModal';
 import { ReceiptLoadModal } from './ReceiptLoadModal';
 
+/** La ayuda «?» de «Carga de pedido» (docs/PANTALLAS.md, regla 8). */
+const ORDER_LOAD_HELP = (
+  <ol>
+    <li>Elija el pedido (se busca por número, proveedor o producto).</li>
+    <li>Registre lo que llegó, con su factura y sus lotes, o elija una entrega ya registrada.</li>
+    <li>Verifique: recién con «Sí, cargar al inventario» sube el stock de todos sus productos.</li>
+  </ol>
+);
+
 /** Mensaje de un error de la API, o uno genérico. */
 function describeError(error: unknown): string {
   return error instanceof ApiError
@@ -245,12 +254,12 @@ export function OrderLoadModal({ orderId, onDone, onClose }: OrderLoadModalProps
   }
 
   return (
-    <Modal title="Carga de pedido" onClose={onClose}>
-      <p className="muted">
-        Elija el pedido: se registra lo que llegó y, después de verificarlo, se cargan todos sus
-        productos a la vez, con su factura y sus lotes.
-      </p>
-
+    <Modal
+      title="Carga de pedido"
+      onClose={onClose}
+      helpLabel="¿Cómo se carga un pedido?"
+      help={ORDER_LOAD_HELP}
+    >
       {error === null ? null : (
         <p className="form__error" role="alert">
           {error}

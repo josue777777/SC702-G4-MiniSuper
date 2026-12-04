@@ -36,7 +36,18 @@ export function SupplierProductsModal({ supplier, onClose }: SupplierProductsMod
   const pages = usePagination(rows, search, MODAL_PAGE_SIZE);
 
   return (
-    <Modal title={`Productos de ${supplier.name}`} size="wide" onClose={onClose}>
+    <Modal
+      title={`Productos de ${supplier.name}`}
+      size="wide"
+      onClose={onClose}
+      helpLabel="¿Qué es «Principal»?"
+      help={
+        <p>
+          «Principal» es el proveedor que Inventario usa para ese producto; se cambia al modificar
+          el producto. Para quitar o agregar productos, use «Editar».
+        </p>
+      }
+    >
       {supplier.products.length >= SEARCH_FROM ? (
         <div className="toolbar">
           <ListSearch
@@ -79,10 +90,6 @@ export function SupplierProductsModal({ supplier, onClose }: SupplierProductsMod
         </table>
       </div>
       <Pagination {...pages} itemLabel="productos" onPage={pages.setPage} />
-      <p className="muted hint">
-        «Principal» es el proveedor que Inventario usa para ese producto; se cambia al modificar el
-        producto. Para quitar o agregar productos, use «Editar».
-      </p>
       <div className="form__actions modal__actions">
         <button type="button" className="button" onClick={onClose}>
           Cerrar

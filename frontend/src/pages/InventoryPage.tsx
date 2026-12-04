@@ -5,6 +5,29 @@ import { PhysicalCountSection } from '../features/inventory/PhysicalCountSection
 import { ProductsSection } from '../features/products/ProductsSection';
 import { PageHeader } from '../components/PageHeader';
 
+/** La ayuda «?» de Inventario (docs/PANTALLAS.md, regla 8). */
+const INVENTORY_HELP = (
+  <>
+    <p>Es el catálogo del negocio: cada producto con su precio, su costo y cuánto hay.</p>
+    <ul>
+      <li>
+        Marque un producto (clic en su fila) para modificarlo o desactivarlo con la barra de abajo.
+      </li>
+      <li>
+        <strong>Desactivar</strong> lo saca de la caja sin perder su historial; borrar solo se puede
+        si nunca se movió.
+      </li>
+      <li>
+        <strong>Stock mínimo:</strong> al llegar ahí, el Panel principal avisa que hay que pedir.
+      </li>
+      <li>
+        Todo cambio de stock (entradas, ventas, salidas, conteo físico) queda registrado en
+        Movimientos.
+      </li>
+    </ul>
+  </>
+);
+
 /**
  * Ventana de inventario (HU-01 … HU-10): la lista general de productos con
  * búsqueda y filtro; en ventanas modales, crear y modificar productos (con su
@@ -32,7 +55,7 @@ export function InventoryPage() {
 
   return (
     <>
-      <PageHeader icon="box" title="Inventario">
+      <PageHeader icon="box" title="Inventario" help={INVENTORY_HELP}>
         Administre productos y existencias. Use el lector para identificarlos en ventas y conteos
         físicos.
       </PageHeader>

@@ -13,6 +13,8 @@ interface PagePlaceholderProps {
   stories: string;
   /** Tareas concretas que el equipo debe reconocer al abrir la pantalla. */
   tasks: string[];
+  /** La ayuda «?» de la pantalla (ver `PageHeader`). */
+  help?: ReactNode;
   children?: ReactNode;
 }
 
@@ -31,11 +33,12 @@ export function PagePlaceholder({
   summary,
   stories,
   tasks,
+  help,
   children,
 }: PagePlaceholderProps) {
   return (
     <>
-      <PageHeader icon={icon} title={title}>
+      <PageHeader icon={icon} title={title} help={help}>
         {summary}
       </PageHeader>
 
