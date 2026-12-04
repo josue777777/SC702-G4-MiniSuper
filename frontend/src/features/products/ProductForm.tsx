@@ -13,6 +13,7 @@ import { CategoryForm } from '../categories/CategoryForm';
 import { QuickSupplierForm } from '../suppliers/QuickSupplierForm';
 import { parseMinStock, todayDateOnly } from '../inventory/inventory-count';
 import { productsService } from '../../services/products.service';
+import { suppliersService } from '../../services/suppliers.service';
 import {
   MAX_PRODUCT_IMAGE_BYTES,
   PRODUCT_IMAGE_TYPES,
@@ -28,6 +29,7 @@ import { formatMoney } from './money';
 import { ean13Modules, generateEan13 } from './barcode';
 import {
   describeMargin,
+  describePrincipalChange,
   hasErrors,
   toPayload,
   validateForm,
@@ -56,6 +58,13 @@ interface ProductFormProps {
   /** Unidad de medida y stock máximo; en un alta, «Unidad» y sin máximo. */
   initialUnit?: UnitOfMeasure;
   initialMaxStock?: number;
+  /**
+   * Al modificar: el producto y su proveedor principal GUARDADO. Con ellos el
+   * formulario sabe cuánto cobra cada proveedor (HU-39) y, al elegir otro
+   * principal, pone su costo en «Precio de compra» y avisa qué va a pasar.
+   */
+  productId?: string;
+  savedSupplierId?: string;
   busy: boolean;
   onCancel: () => void;
   onSubmit: (
@@ -134,6 +143,8 @@ export function ProductForm({
   initialPerishable = true,
   initialUnit = 'UD',
   initialMaxStock = 0,
+  productId,
+  savedSupplierId = '',
   onCategoryCreated,
   onSupplierCreated,
   busy,
@@ -161,6 +172,46 @@ export function ProductForm({
     expirationDate?: string;
   }>({});
   const today = todayDateOnly();
+  /** Lo que cobra cada proveedor que ya vende el producto (HU-39), por id. */
+  const [supplierCosts, setSupplierCosts] = useState<ReadonlyMap<string, string>>(new Map());
+
+  // Al modificar, cuánto cobra cada proveedor del producto (lo mismo que
+  // «Comparar costos»). Sin el permiso de compras no se pide: el formulario
+  // funciona igual, solo sin precargar el costo.
+  useEffect(() => {
+    if (productId === undefined || !canCreateSupplier) {
+      return;
+    }
+
+    let active = true;
+
+    suppliersService
+      .compareCosts(productId)
+      .then((result) => {
+        if (!active) {
+          return;
+        }
+
+        const costs = new Map(result.suppliers.map((item) => [item.supplierId, item.unitCost]));
+        setSupplierCosts(costs);
+        // Abierto desde «Usar como principal»: el precio de compra ya es el de
+        // ese proveedor, salvo que se haya escrito otro mientras cargaba.
+        setValues((current) => {
+          const cost = costs.get(current.supplierId);
+
+          return current.supplierId !== savedSupplierId &&
+            cost !== undefined &&
+            current.cost === initialValues.cost
+            ? { ...current, cost }
+            : current;
+        });
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [productId, canCreateSupplier, savedSupplierId, initialValues.cost]);
 
   /** Alta de categoría sin salir del modal (HU-04). */
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
@@ -228,9 +279,28 @@ export function ProductForm({
   const missingSuppliers = options.suppliers.length === 0;
   const missingOptions = missingCategories || missingSuppliers;
   const margin = describeMargin(values.price, values.cost);
+  const principalNote = describePrincipalChange({
+    mode,
+    savedSupplierId,
+    chosenSupplierId: values.supplierId,
+    suppliers: options.suppliers,
+    chosenCost: supplierCosts.get(values.supplierId),
+  });
 
   function updateField(field: keyof ProductFormValues, value: string): void {
     setValues((current) => ({ ...current, [field]: value }));
+  }
+
+  /**
+   * Elegir otro principal trae su costo a «Precio de compra» (HU-39): lo que
+   * cobra ese proveedor. Volver al guardado devuelve el precio guardado. Un
+   * proveedor que todavía no lo vende deja el precio como está.
+   */
+  function chooseSupplier(supplierId: string): void {
+    const cost =
+      supplierId === savedSupplierId ? initialValues.cost : supplierCosts.get(supplierId);
+
+    setValues((current) => ({ ...current, supplierId, ...(cost === undefined ? {} : { cost }) }));
   }
 
   function tabHasErrors(id: Tab): boolean {
@@ -467,7 +537,11 @@ export function ProductForm({
               error={errors.supplierId}
             >
               <div className="field-with-action">
-                <select {...input('supplierId')} disabled={missingSuppliers}>
+                <select
+                  {...input('supplierId')}
+                  onChange={(event) => chooseSupplier(event.target.value)}
+                  disabled={missingSuppliers}
+                >
                   <option value="">Seleccione…</option>
                   {options.suppliers.map((supplier) => (
                     <option key={supplier.id} value={supplier.id}>
@@ -486,6 +560,11 @@ export function ProductForm({
                   </button>
                 ) : null}
               </div>
+              {principalNote === null ? null : (
+                <p className="hint muted" role="status">
+                  {principalNote}
+                </p>
+              )}
             </Field>
           </div>
         </div>

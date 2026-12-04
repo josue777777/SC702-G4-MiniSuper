@@ -250,6 +250,48 @@ describe('ProductsService.updateProduct (HU-02)', () => {
     // y le pone unitCost = costo del producto.
     expect(repository.updatedPlans[0]?.plan.fields.supplierId).toBe(OTHER_SUPPLIER_ID);
     expect(repository.updatedPlans[0]?.plan.fields.cost).toBe('1200.00');
+    // Se escribió un precio nuevo: es lo que ahora cobra el principal.
+    expect(repository.updatedPlans[0]?.plan.principalCost).toEqual({
+      productCost: '1200.00',
+      supplierCost: '1200.00',
+    });
+  });
+
+  it('al cambiar a un principal que ya lo vende, sin tocar el precio, el producto cuesta lo que él cobra (HU-39)', async () => {
+    const repository = new FakeProductsRepository({
+      suppliers: [
+        { id: SUPPLIER_ID, name: 'Distribuidora Central' },
+        { id: OTHER_SUPPLIER_ID, name: 'Comercial del Valle' },
+      ],
+    });
+    repository.supplierCosts.set(`${PRODUCT_ID}|${OTHER_SUPPLIER_ID}`, '950.00');
+    const service = new ProductsService(repository);
+
+    const updated = await service.updateProduct(
+      PRODUCT_ID,
+      buildValidInput({ supplierId: OTHER_SUPPLIER_ID }),
+    );
+
+    // Su ₡950 no se pisa con el ₡1 000 del principal anterior.
+    expect(repository.updatedPlans[0]?.plan.principalCost).toEqual({
+      productCost: '950.00',
+      supplierCost: null,
+    });
+    expect(updated.cost).toBe('950.00');
+  });
+
+  it('guardar sin tocar el precio no pisa lo que cobra el principal (HU-39)', async () => {
+    const repository = new FakeProductsRepository();
+    // La última compra al principal fue a ₡900; el producto dice ₡1 000.
+    repository.supplierCosts.set(`${PRODUCT_ID}|${SUPPLIER_ID}`, '900.00');
+    const service = new ProductsService(repository);
+
+    await service.updateProduct(PRODUCT_ID, buildValidInput({ name: 'Café molido 250 g' }));
+
+    expect(repository.updatedPlans[0]?.plan.principalCost).toEqual({
+      productCost: '1000.00',
+      supplierCost: null,
+    });
   });
 
   it('no encarga ningún cambio sobre las ventas ya registradas', async () => {
@@ -260,9 +302,11 @@ describe('ProductsService.updateProduct (HU-02)', () => {
 
     // SaleItem guarda su propio unitPrice/unitCost: editar el producto no debe
     // tocar el historial. Si alguien añade una escritura de ventas al plan, esta
-    // prueba falla y obliga a revisarlo.
+    // prueba falla y obliga a revisarlo. (`principalCost` es el precio de
+    // compra del producto y de su proveedor, HU-39: no toca ventas.)
     expect(Object.keys(repository.updatedPlans[0]?.plan ?? {}).sort()).toEqual([
       'fields',
+      'principalCost',
       'stockMovement',
     ]);
   });

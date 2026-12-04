@@ -190,6 +190,16 @@ test('«Usar como principal» abre «Modificar producto» con ese proveedor y na
       .then((value) => value ?? ''),
   );
 
+  // Antes de guardar dice qué va a pasar, y el precio de compra ya es lo que cobra él.
+  await expect(form.getByRole('status')).toContainText(
+    'El precio de compra pasa a ₡950,00, lo que cobra Comercial del Valle.',
+  );
+  await expect(form.getByRole('status')).toContainText(
+    'Distribuidora Central queda como proveedor secundario, con su costo.',
+  );
+  await form.getByRole('tab', { name: 'Precios' }).click();
+  await expect(form.getByLabel('Precio de compra (₡)')).toHaveValue('950.00');
+
   // Cancelar no cambia nada.
   await form.getByRole('button', { name: 'Cancelar' }).click();
   dialog = await compare(page, 'ARR-01', 'Arroz blanco 1 kg');
@@ -209,6 +219,36 @@ test('«Usar como principal» abre «Modificar producto» con ese proveedor y na
   await expect(dialog.getByRole('row', { name: /Distribuidora Central/ })).not.toContainText(
     'Principal',
   );
+  // Nadie pierde su costo: el nuevo principal sigue en ₡950 y el anterior, ahora
+  // secundario, en ₡980.
+  await expect(dialog.getByRole('row', { name: /Comercial del Valle/ })).toContainText('₡950,00');
+  await expect(dialog.getByRole('row', { name: /Distribuidora Central/ })).toContainText('₡980,00');
+});
+
+test('guardar el producto sin tocar el precio no pisa lo que cobra su proveedor', async ({
+  page,
+}) => {
+  // La última compra a Distribuidora Central (principal) fue a ₡900; el producto dice ₡980.
+  await withDb((client) =>
+    client.query(
+      `UPDATE "SupplierProduct" SET "unitCost" = 900
+       WHERE "supplierId" = (SELECT id FROM "Supplier" WHERE name = 'Distribuidora Central')
+         AND "productId" = (SELECT id FROM "Product" WHERE code = 'ARR-01')`,
+    ),
+  );
+
+  await page.goto('/inventory');
+  await page.getByRole('row', { name: /ARR-01/ }).dblclick();
+
+  const form = page.getByRole('dialog', { name: 'Modificar producto' });
+
+  await form.getByLabel('Nombre del producto').fill('Arroz blanco 1 kg premium');
+  await form.getByRole('button', { name: '✓ Guardar cambios' }).click();
+  await expect(form).toHaveCount(0);
+
+  const dialog = await compare(page, 'ARR-01', 'Arroz blanco 1 kg premium');
+
+  await expect(dialog.getByRole('row', { name: /Distribuidora Central/ })).toContainText('₡900,00');
 });
 
 test('con un solo proveedor lo dice en vez de una comparación vacía', async ({ page }) => {

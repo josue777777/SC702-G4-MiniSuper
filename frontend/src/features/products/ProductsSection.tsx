@@ -462,6 +462,9 @@ export function ProductsSection({
           initialPerishable={editing?.perishable ?? true}
           initialUnit={editing?.unit ?? 'UD'}
           initialMaxStock={editing?.maxStock ?? 0}
+          {...(editing === null
+            ? {}
+            : { productId: editing.id, savedSupplierId: editing.preferredSupplierId ?? '' })}
           onCategoryCreated={afterCategoryCreated}
           onSupplierCreated={afterSupplierCreated}
           busy={busy}

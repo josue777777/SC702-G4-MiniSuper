@@ -10,6 +10,7 @@ import type {
 } from '../types/products.js';
 import { buildCatalogWorkbook } from '../utils/catalog-xlsx.js';
 import { todayInBusinessZone } from '../utils/dates.js';
+import { planPrincipalCost } from './principal-cost.js';
 import { HttpError } from '../utils/http-error.js';
 import type {
   CreateProductInput,
@@ -256,6 +257,10 @@ export class ProductsService {
    *
    * No toca las ventas ya registradas: `SaleItem` guarda su propio precio y
    * costo, así que cambiar el precio del producto no reescribe el historial.
+   *
+   * Tampoco pisa lo que cobra un proveedor: `planPrincipalCost` decide qué
+   * precio de compra se guarda (HU-39). Al cambiar de principal sin tocar el
+   * precio, el producto pasa a costar lo que cobra el nuevo principal.
    */
   async updateProduct(id: string, input: UpdateProductInput): Promise<ProductDto> {
     const current = await this.repository.findById(id);
@@ -284,6 +289,11 @@ export class ProductsService {
     const plan: UpdateProductPlan = {
       fields: input,
       stockMovement: buildStockAdjustment(current.stock, input.stock),
+      principalCost: planPrincipalCost(
+        { cost: current.cost, supplierId: current.preferredSupplierId },
+        { cost: input.cost, supplierId: input.supplierId },
+        await this.repository.findSupplierCost(id, input.supplierId),
+      ),
     };
 
     return this.repository.updateProduct(id, plan);

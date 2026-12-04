@@ -35,8 +35,11 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   **último costo registrado**: el de Proveedores › Editar o el de la última compra directa
   (Movimientos › Ingreso). Con un solo proveedor lo dice: no hay con quién comparar.
   Cada proveedor que no es el principal tiene «Usar como principal»: cierra la
-  comparación y abre «Modificar producto» con ese proveedor ya elegido; nada cambia
-  hasta «Guardar cambios» (y solo si el rol puede modificar productos).
+  comparación y abre «Modificar producto» con ese proveedor ya elegido y su costo en
+  «Precio de compra»; junto al selector dice qué va a pasar («El precio de compra pasa a
+  ₡950,00, lo que cobra …; … queda como proveedor secundario, con su costo»). Nada cambia
+  hasta «Guardar cambios» (y solo si el rol puede modificar productos). Ver «Cambiar el
+  proveedor principal» más abajo.
 - **Lotes con vencimiento** (HU-38): en «Registrar entrega» cada producto lleva su
   **lote** y, si vence, su **fecha de vencimiento**, en la misma fila. Si llegó en
   varios lotes, «Partir en lotes» abre una ventana solo para ese producto (lote,
@@ -231,7 +234,44 @@ Coca Cola 250 ml   Distribuidora ₡  950,00
 
 Uno solo es el **principal** (`isPreferred`): el que muestra Inventario y el que se
 cambia al modificar el producto. Un pedido usa el costo acordado con el proveedor del
-pedido, no el principal. Comparar costos entre proveedores es HU-39 (pendiente).
+pedido, no el principal. Comparar costos entre proveedores es HU-39.
+
+### Cambiar el proveedor principal (`planPrincipalCost`)
+
+Dónde se hace cada cosa:
+
+| Quiero… | Dónde |
+|---|---|
+| Crear un proveedor | Proveedores › «+ Nuevo proveedor» (o «+ Nuevo proveedor» en el producto) |
+| Agregar un proveedor **secundario** a un producto | Proveedores › Editar › «Agregar producto que suministra», con lo que cobra él |
+| Cambiar el **principal** | Inventario › Modificar › General › «Proveedor principal», o «Usar como principal» en Comparar costos |
+
+Al guardar, el anterior **no se borra**: queda como secundario, con su costo. Elegir uno
+que todavía no vendía el producto crea la relación (como principal, con el precio de
+compra del producto).
+
+Lo que cobra cada proveedor (`SupplierProduct.unitCost`) es un dato que cambia con cada
+compra (HU-38) o desde Proveedores, y Comparar costos lo usa. Guardar un producto **nunca
+lo pisa con un precio que nadie escribió**. La regla vive en el servidor
+(`services/principal-cost.ts`), así vale también si alguien llama a la API sin pantalla:
+
+| Al guardar… | Precio de compra del producto | Lo que cobra el principal |
+|---|---|---|
+| Se escribió otro precio de compra | El escrito | Pasa al escrito |
+| Sin tocar el precio, otro principal que ya lo vende | Lo que cobra ese proveedor | No se toca |
+| Sin tocar el precio, el mismo principal (o uno nuevo) | No cambia | No se toca (uno nuevo se crea con ese precio) |
+
+```text
+Antes: Arroz ₡980 · Distribuidora Central ₡980 (principal) · Comercial del Valle ₡950
+«Usar como principal» en Comercial del Valle → Guardar cambios
+Después: Arroz ₡950 · Comercial del Valle ₡950 (principal) · Distribuidora Central ₡980
+```
+
+En la pantalla, `ProductForm` pide lo que cobra cada proveedor (lo mismo que Comparar
+costos) y, al elegir otro principal, pone su costo en «Precio de compra»; el aviso lo
+arma `describePrincipalChange` (`product-form.ts`). Volver al principal guardado
+devuelve el precio guardado. Sin el permiso de compras el formulario funciona igual, sin
+precargar el costo.
 
 ### Total del pedido (`calculateTotal` en el servidor, `calculateOrderTotal` en la pantalla)
 
