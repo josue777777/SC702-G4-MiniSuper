@@ -68,7 +68,9 @@ type Dialog = 'entry' | 'exit' | 'order' | 'receipt' | null;
  * Desde Pedidos, «Registrar y cargar al inventario» o «Cargar al inventario»
  * llegan con la entrega ya elegida (`/movimientos?pedido=<id>&entrega=<id>`):
  * se abre directo la verificación. «Cancelar» ahí vuelve a «Ver pedido» de
- * ese pedido (de donde se venía), con la carga pendiente.
+ * ese pedido (de donde se venía), con la carga pendiente. Desde el panel
+ * principal se llega igual (`&desde=panel`, y «Cancelar» vuelve al panel) o,
+ * con varias facturas sin cargar, con `?carga=1`: «Carga de pedido» abierta.
  *
  * Los permisos los vuelve a revisar el servidor: el ingreso y la carga de
  * pedido piden `purchasing`; el egreso, `inventory.write`.
@@ -79,6 +81,10 @@ export function KardexPage() {
   const requested = params.get('productId') ?? '';
   const orderParam = params.get('pedido');
   const receiptParam = params.get('entrega');
+  /** Desde el panel con varias facturas sin cargar: «Carga de pedido» abierta para elegir. */
+  const loadParam = params.get('carga') === '1';
+  /** Se llegó desde el panel principal: «Cancelar» vuelve allá. */
+  const fromPanel = params.get('desde') === 'panel';
   const navigate = useNavigate();
   const validId = isProductId(requested);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -100,9 +106,17 @@ export function KardexPage() {
       : fresh !== null && fresh.id === product.value.id
         ? fresh
         : product.value;
-  // Desde Pedidos › «Registrar entrega»: la carga de ese pedido ya abierta.
+  // Desde Pedidos › «Registrar entrega» (o desde el panel): la carga ya abierta.
   const open: Dialog =
-    orderParam === null || dialog !== null ? dialog : receiptParam === null ? 'order' : 'receipt';
+    dialog !== null
+      ? dialog
+      : orderParam !== null
+        ? receiptParam === null
+          ? 'order'
+          : 'receipt'
+        : loadParam
+          ? 'order'
+          : null;
 
   const receiveToday = useCallback(
     (value: KardexAmounts) => setToday({ productId: requested, value }),
@@ -120,7 +134,7 @@ export function KardexPage() {
   function close(): void {
     setDialog(null);
 
-    if (orderParam !== null) {
+    if (orderParam !== null || loadParam) {
       setParams(requested === '' ? {} : { productId: requested });
     }
   }
@@ -243,8 +257,10 @@ export function KardexPage() {
           orderId={orderParam}
           receiptId={receiptParam}
           onDone={saved}
-          // «Cancelar»: de vuelta a «Ver pedido» en Pedidos, de donde se venía.
-          onCancel={() => navigate(`/orders?pedido=${encodeURIComponent(orderParam)}`)}
+          // «Cancelar»: de vuelta a donde se venía (el panel, o «Ver pedido» en Pedidos).
+          onCancel={() =>
+            navigate(fromPanel ? '/' : `/orders?pedido=${encodeURIComponent(orderParam)}`)
+          }
         />
       ) : null}
     </>

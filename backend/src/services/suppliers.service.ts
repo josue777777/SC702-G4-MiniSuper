@@ -32,7 +32,8 @@ function toCents(value: string): number {
 /**
  * Proveedores de un producto del más barato al más caro (HU-39), con cuánto
  * más cuesta cada uno que el más barato. Si dos cuestan lo mismo, van por
- * nombre; los dos quedan marcados como «más barato».
+ * nombre y los dos llevan `cheapest`; la pantalla (`costBadge`) dice si es un
+ * empate o si todos cuestan lo mismo («Precios iguales»).
  *
  * @example
  * rankSupplierCosts([

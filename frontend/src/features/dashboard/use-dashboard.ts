@@ -63,8 +63,8 @@ async function pendingReceiptsOf(orders: PurchaseOrderSummary[]): Promise<Pendin
  * pantalla se vea sin recargar (HU-08, HU-37). Pedidos y ventas solo se piden
  * si el rol los maneja (si no, la API respondería 403 y fallaría todo).
  *
- * `loadReceipts` es la acción instantánea de la tarjeta: carga al inventario
- * las facturas pendientes sin salir del panel.
+ * El panel no carga facturas: su tarjeta lleva a la verificación en
+ * Movimientos (`loadReceiptsPath`), donde se confirma antes de subir el stock.
  */
 export function useDashboard() {
   const { can } = useSession();
@@ -124,27 +124,5 @@ export function useDashboard() {
     };
   }, [load]);
 
-  /**
-   * Carga al inventario las facturas pendientes, una por una (cada una en su
-   * propia transacción en el servidor). Devuelve el error, o `null` si todas se
-   * cargaron; en ambos casos vuelve a consultar el panel.
-   */
-  const loadReceipts = useCallback(
-    async (receipts: PendingReceipt[]): Promise<string | null> => {
-      try {
-        for (const receipt of receipts) {
-          await purchaseOrdersService.loadReceipt(receipt.orderId, receipt.receiptId);
-        }
-
-        return null;
-      } catch (error) {
-        return describeError(error);
-      } finally {
-        await load();
-      }
-    },
-    [load],
-  );
-
-  return { ...state, reload: load, loadReceipts };
+  return { ...state, reload: load };
 }
