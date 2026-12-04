@@ -127,6 +127,90 @@ test('refleja el último costo registrado: una compra directa más barata cambia
   await expect(first).toContainText('Más barato');
 });
 
+test('con el mismo costo no hay un «más barato»: dice empate o «Precios iguales»', async ({
+  page,
+}) => {
+  /** Deja el costo de un proveedor del arroz en `cost`. */
+  async function setCost(supplier: string, cost: string) {
+    await withDb((client) =>
+      client.query(
+        `UPDATE "SupplierProduct" SET "unitCost" = $2
+         WHERE "supplierId" = (SELECT id FROM "Supplier" WHERE name = $1)
+           AND "productId" = (SELECT id FROM "Product" WHERE code = 'ARR-01')`,
+        [supplier, cost],
+      ),
+    );
+  }
+
+  // Dos empatan en el más bajo y uno cuesta más: es un empate, no dos «más barato».
+  await setCost('Comercial del Valle', '980.00');
+
+  let dialog = await compare(page, 'ARR-01', 'Arroz blanco 1 kg');
+  let rows = dialog.getByRole('table', { name: 'Costos por proveedor' }).locator('tbody tr');
+
+  await expect(rows.nth(0)).toContainText('Más barato (empate)');
+  await expect(rows.nth(1)).toContainText('Más barato (empate)');
+  await expect(rows.nth(2)).toContainText('+₡30,50');
+
+  // Todos cuestan lo mismo: «Precios iguales», sin ningún «Más barato».
+  await setCost('Abarrotes La Unión', '980.00');
+  dialog = await compare(page, 'ARR-01', 'Arroz blanco 1 kg');
+  rows = dialog.getByRole('table', { name: 'Costos por proveedor' }).locator('tbody tr');
+
+  await expect(rows).toHaveCount(3);
+
+  for (const index of [0, 1, 2]) {
+    await expect(rows.nth(index)).toContainText('Precios iguales');
+  }
+
+  await expect(dialog).not.toContainText('Más barato');
+});
+
+test('«Usar como principal» abre «Modificar producto» con ese proveedor y nada cambia hasta guardar', async ({
+  page,
+}) => {
+  let dialog = await compare(page, 'ARR-01', 'Arroz blanco 1 kg');
+
+  // El principal no tiene el botón: ya lo es.
+  await expect(
+    dialog.getByRole('button', { name: 'Usar Distribuidora Central como proveedor principal' }),
+  ).toHaveCount(0);
+  await dialog
+    .getByRole('button', { name: 'Usar Comercial del Valle como proveedor principal' })
+    .click();
+
+  const form = page.getByRole('dialog', { name: 'Modificar producto' });
+
+  await expect(dialog).toHaveCount(0);
+  await expect(form.getByLabel('Proveedor principal')).toHaveValue(
+    await form
+      .getByLabel('Proveedor principal')
+      .locator('option', { hasText: 'Comercial del Valle' })
+      .getAttribute('value')
+      .then((value) => value ?? ''),
+  );
+
+  // Cancelar no cambia nada.
+  await form.getByRole('button', { name: 'Cancelar' }).click();
+  dialog = await compare(page, 'ARR-01', 'Arroz blanco 1 kg');
+  await expect(dialog.getByRole('row', { name: /Distribuidora Central/ })).toContainText(
+    'Principal',
+  );
+
+  // Al guardar, el nuevo principal es Comercial del Valle.
+  await dialog
+    .getByRole('button', { name: 'Usar Comercial del Valle como proveedor principal' })
+    .click();
+  await form.getByRole('button', { name: '✓ Guardar cambios' }).click();
+  await expect(form).toHaveCount(0);
+
+  dialog = await compare(page, 'ARR-01', 'Arroz blanco 1 kg');
+  await expect(dialog.getByRole('row', { name: /Comercial del Valle/ })).toContainText('Principal');
+  await expect(dialog.getByRole('row', { name: /Distribuidora Central/ })).not.toContainText(
+    'Principal',
+  );
+});
+
 test('con un solo proveedor lo dice en vez de una comparación vacía', async ({ page }) => {
   const dialog = await compare(page, 'CAF-01', 'Café molido 500 g');
 

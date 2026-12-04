@@ -44,7 +44,7 @@ const SUGGESTION_HELP = (
 );
 
 /** Mensaje cuando ningún producto está en su mínimo (HU-23: nunca una lista vacía). */
-const NO_SUGGESTIONS = 'No hay sugerencias pendientes: ningún producto está por debajo del mínimo';
+const NO_SUGGESTIONS = 'No hay sugerencias pendientes: ningún producto está por debajo del mínimo.';
 
 type SuggestionState =
   | { phase: 'loading' }
@@ -145,7 +145,9 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
 
       {state.phase === 'failed' ? (
         <div className="row-actions">
-          <p className="form__error">{state.message}</p>
+          <p className="form__error" role="alert">
+            {state.message}
+          </p>
           <button
             type="button"
             className="button"
@@ -208,6 +210,7 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
             <table className="table" aria-label="Productos sugeridos">
               <thead>
                 <tr>
+                  <th>Código</th>
                   <th>Producto</th>
                   <th className="table__number">Stock / Mín</th>
                   <th>Estado</th>
@@ -228,6 +231,7 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
 
                   return (
                     <tr key={item.productId}>
+                      <td className="table__code">{item.productCode}</td>
                       <td>{item.productName}</td>
                       <td className="table__number">
                         {item.stock} / {item.minStock}
@@ -268,7 +272,7 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
               {supplierId === null ? null : (
                 <tfoot>
                   <tr>
-                    <th colSpan={6} className="table__number">
+                    <th colSpan={7} className="table__number">
                       Total estimado ({lines.length} producto(s))
                     </th>
                     <th className="table__number">{formatMoney(total)}</th>
@@ -293,7 +297,11 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
             </div>
           ) : null}
 
-          {error === null ? null : <p className="form__error">{error}</p>}
+          {error === null ? null : (
+            <p className="form__error" role="alert">
+              {error}
+            </p>
+          )}
         </>
       )}
 

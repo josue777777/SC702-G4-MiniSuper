@@ -36,7 +36,7 @@ const DASHBOARD_HELP = (
  * siguen apareciendo en el panel, sin recargar.
  */
 export function DashboardPage() {
-  const { phase, data, message, reload, loadReceipts } = useDashboard();
+  const { phase, data, message, reload } = useDashboard();
   const { can } = useSession();
   const dailySales = data?.dailySales ?? null;
   const hasSalesToday = dailySales !== null && dailySales.saleCount > 0;
@@ -57,7 +57,7 @@ export function DashboardPage() {
         </p>
       ) : null}
 
-      <UrgentToday urgencies={data?.urgencies ?? null} onLoadReceipts={loadReceipts} />
+      <UrgentToday urgencies={data?.urgencies ?? null} />
 
       {/* HU-37: solo para los roles que manejan ventas. */}
       {can('sales') ? (

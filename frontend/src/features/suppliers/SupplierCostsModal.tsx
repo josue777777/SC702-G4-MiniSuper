@@ -5,10 +5,17 @@ import { suppliersService } from '../../services/suppliers.service';
 import { formatDateTime } from '../inventory/inventory-count';
 import { useKeyedRequest } from '../kardex/use-keyed-request';
 import { formatMoney } from '../products/money';
+import { costBadge } from './cost-badge';
 
 interface SupplierCostsModalProps {
   productId: string;
   productName: string;
+  /**
+   * «Usar como principal»: abre «Modificar producto» con ese proveedor ya
+   * elegido; nada cambia hasta guardar. Sin ella (rol sin permiso para
+   * modificar productos), el botón no aparece.
+   */
+  onUseAsPreferred?: (supplierId: string) => void;
   onClose: () => void;
 }
 
@@ -20,11 +27,20 @@ interface SupplierCostsModalProps {
  * - Cada costo es el ÚLTIMO registrado (al editar el proveedor o con una
  *   compra directa) y dice cuándo se registró; se pide al abrir la ventana,
  *   así nunca muestra datos viejos.
- * - El más barato lleva «Más barato» y los demás, cuánto más cuestan.
+ * - El más barato lleva «Más barato» y los demás, cuánto más cuestan; si varios
+ *   empatan abajo, «Más barato (empate)», y si todos cuestan lo mismo,
+ *   «Precios iguales» (`costBadge`).
+ * - «Usar como principal» en cada proveedor que no lo es: abre «Modificar
+ *   producto» con ese proveedor elegido, para revisar y guardar ahí.
  * - Con un solo proveedor lo dice en vez de una comparación vacía.
  * - De 4 en 4 (regla 2).
  */
-export function SupplierCostsModal({ productId, productName, onClose }: SupplierCostsModalProps) {
+export function SupplierCostsModal({
+  productId,
+  productName,
+  onUseAsPreferred,
+  onClose,
+}: SupplierCostsModalProps) {
   const costs = useKeyedRequest(
     `costs:${productId}`,
     () => suppliersService.compareCosts(productId),
@@ -34,7 +50,27 @@ export function SupplierCostsModal({ productId, productName, onClose }: Supplier
   const pages = usePagination(suppliers, productId, MODAL_PAGE_SIZE);
 
   return (
-    <Modal title={`Comparar costos · ${productName}`} onClose={onClose}>
+    <Modal
+      title={`Comparar costos · ${productName}`}
+      onClose={onClose}
+      helpLabel="¿De dónde salen estos costos?"
+      help={
+        <ul>
+          <li>
+            Cada costo es el último registrado: el de Proveedores › Editar o el de la última compra
+            directa (Movimientos › Ingreso).
+          </li>
+          <li>
+            «Diferencia» es cuánto más cuesta que el más barato. Si varios empatan, dice «Más barato
+            (empate)»; si todos cuestan igual, «Precios iguales».
+          </li>
+          <li>
+            «Usar como principal» abre «Modificar producto» con ese proveedor elegido: nada cambia
+            hasta «Guardar cambios».
+          </li>
+        </ul>
+      }
+    >
       {costs.phase === 'loading' ? (
         <p className="muted" role="status">
           Cargando costos…
@@ -69,31 +105,54 @@ export function SupplierCostsModal({ productId, productName, onClose }: Supplier
                   <th className="table__number">Costo</th>
                   <th className="table__number">Diferencia</th>
                   <th>Actualizado</th>
+                  {onUseAsPreferred === undefined ? null : <th aria-label="Acciones" />}
                 </tr>
               </thead>
               <tbody>
-                {pages.pageItems.map((item) => (
-                  <tr key={item.supplierId}>
-                    <td>
-                      {item.supplierName}
-                      {item.isPreferred ? (
-                        <>
-                          {' '}
-                          <span className="badge badge--muted">Principal</span>
-                        </>
-                      ) : null}
-                    </td>
-                    <td className="table__number">{formatMoney(item.unitCost)}</td>
-                    <td className="table__number">
-                      {item.cheapest ? (
-                        <span className="badge badge--ok">Más barato</span>
-                      ) : (
-                        `+${formatMoney(item.difference)}`
+                {pages.pageItems.map((item) => {
+                  const badge = costBadge(item, suppliers);
+
+                  return (
+                    <tr key={item.supplierId}>
+                      <td>
+                        {item.supplierName}
+                        {item.isPreferred ? (
+                          <>
+                            {' '}
+                            <span className="badge badge--muted">Principal</span>
+                          </>
+                        ) : null}
+                      </td>
+                      <td className="table__number">{formatMoney(item.unitCost)}</td>
+                      <td className="table__number">
+                        {badge === null ? (
+                          `+${formatMoney(item.difference)}`
+                        ) : (
+                          <span
+                            className={`badge ${badge === 'Precios iguales' ? 'badge--muted' : 'badge--ok'}`}
+                          >
+                            {badge}
+                          </span>
+                        )}
+                      </td>
+                      <td className="table__code">{formatDateTime(item.updatedAt)}</td>
+                      {onUseAsPreferred === undefined ? null : (
+                        <td className="table__number">
+                          {item.isPreferred ? null : (
+                            <button
+                              type="button"
+                              className="button"
+                              aria-label={`Usar ${item.supplierName} como proveedor principal`}
+                              onClick={() => onUseAsPreferred(item.supplierId)}
+                            >
+                              Usar como principal
+                            </button>
+                          )}
+                        </td>
                       )}
-                    </td>
-                    <td className="table__code">{formatDateTime(item.updatedAt)}</td>
-                  </tr>
-                ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

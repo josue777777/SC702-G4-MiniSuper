@@ -96,7 +96,7 @@ test('sin nada pendiente, el panel dice que está al día', async ({ page }) => 
   await saveEvidence(page, 'panel', 'panel-al-dia.png');
 });
 
-test('solo las tres urgencias más graves, y la factura se carga desde la tarjeta', async ({
+test('solo las tres urgencias más graves, y la factura se revisa antes de cargarla', async ({
   page,
 }) => {
   await withDb(async (client) => {
@@ -139,10 +139,28 @@ test('solo las tres urgencias más graves, y la factura se carga desde la tarjet
   await expect(all).not.toContainText('espera mercadería');
   await all.getByLabel('Cerrar').click();
 
-  // Acción instantánea: se carga la factura sin salir del panel.
-  await cards.nth(2).getByRole('button', { name: 'Cargar al inventario' }).click();
-  await expect(urgent.getByText('Factura F-500 sin cargar al inventario')).toHaveCount(0);
+  // «Revisar y cargar» no carga nada: lleva a la verificación de esa factura.
+  await cards.nth(2).getByRole('link', { name: 'Revisar y cargar' }).click();
+  await expect(page).toHaveURL(/\/movimientos\?pedido=.+&entrega=.+&desde=panel/);
+
+  const check = page.getByRole('dialog', { name: /^Carga de pedido · PED-/ });
+
+  await expect(check).toContainText('¿Está seguro de cargar esta entrega al inventario?');
+  expect(await stockOf('ARR-01')).toBe(40);
+
+  // «Cancelar» vuelve al panel y la factura sigue pendiente: un clic por error no cargó nada.
+  await check.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(urgent.getByText('Factura F-500 sin cargar al inventario')).toBeVisible();
+  expect(await stockOf('ARR-01')).toBe(40);
+
+  // Recién al confirmar sube el stock.
+  await urgent.getByRole('link', { name: 'Revisar y cargar' }).click();
+  await check.getByRole('button', { name: 'Sí, cargar al inventario' }).click();
+  await expect(check).toHaveCount(0);
   expect(await stockOf('ARR-01')).toBe(45);
+  await page.goto('/');
+  await expect(urgent.getByText('Factura F-500 sin cargar al inventario')).toHaveCount(0);
 });
 
 test('Ctrl + K: ir a una tarea o a un producto sin el ratón', async ({ page }) => {

@@ -85,6 +85,11 @@ export function ProductsSection({
   const [comparing, setComparing] = useState<Product | null>(null);
   /** Producto que se está editando; `null` significa que el formulario es de alta. */
   const [editing, setEditing] = useState<Product | null>(null);
+  /**
+   * Proveedor con que abre «Modificar producto» cuando se llega desde «Comparar
+   * costos › Usar como principal» (HU-39); `null` = el que ya tiene.
+   */
+  const [preferredOverride, setPreferredOverride] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   /** Producto marcado en la lista (para «Modificar» y «Desactivar»). */
@@ -154,6 +159,7 @@ export function ProductsSection({
 
   function openCreateForm(): void {
     setEditing(null);
+    setPreferredOverride(null);
     setFormOpen(true);
   }
 
@@ -183,6 +189,7 @@ export function ProductsSection({
   function closeForm(): void {
     setFormOpen(false);
     setEditing(null);
+    setPreferredOverride(null);
   }
 
   /** La opción "+ Nueva categoría" abre el formulario y no cambia el filtro. */
@@ -440,7 +447,14 @@ export function ProductsSection({
           key={editing?.id ?? 'new'}
           mode={editing === null ? 'create' : 'edit'}
           options={options}
-          initialValues={editing === null ? EMPTY_FORM_VALUES : toFormValues(editing)}
+          initialValues={
+            editing === null
+              ? EMPTY_FORM_VALUES
+              : {
+                  ...toFormValues(editing),
+                  ...(preferredOverride === null ? {} : { supplierId: preferredOverride }),
+                }
+          }
           imageUrl={editing?.imageUrl ?? null}
           initialBarcode={editing?.barcode ?? null}
           initialMinStock={editing?.minStock ?? 0}
@@ -691,6 +705,19 @@ export function ProductsSection({
         <SupplierCostsModal
           productId={comparing.id}
           productName={comparing.name}
+          {...(can('inventory.write')
+            ? {
+                // Se cierra la comparación y se abre «Modificar producto» con ese
+                // proveedor elegido: el cambio se revisa y se guarda ahí.
+                onUseAsPreferred: (supplierId: string) => {
+                  const product = comparing;
+
+                  setComparing(null);
+                  setPreferredOverride(supplierId);
+                  requestEdit(product);
+                },
+              }
+            : {})}
           onClose={() => setComparing(null)}
         />
       )}

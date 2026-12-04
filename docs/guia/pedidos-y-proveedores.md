@@ -34,6 +34,9 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   «Más barato» y cuánto más cuesta cada uno, con la fecha del costo. Es siempre el
   **último costo registrado**: el de Proveedores › Editar o el de la última compra directa
   (Movimientos › Ingreso). Con un solo proveedor lo dice: no hay con quién comparar.
+  Cada proveedor que no es el principal tiene «Usar como principal»: cierra la
+  comparación y abre «Modificar producto» con ese proveedor ya elegido; nada cambia
+  hasta «Guardar cambios» (y solo si el rol puede modificar productos).
 - **Lotes con vencimiento** (HU-38): en «Registrar entrega» cada producto lleva su
   **lote** y, si vence, su **fecha de vencimiento**, en la misma fila. Si llegó en
   varios lotes, «Partir en lotes» abre una ventana solo para ese producto (lote,
@@ -260,12 +263,21 @@ escrito, entra en el lote «F-120» (la factura) y sin fecha.
 ### Comparar costos (`rankSupplierCosts`)
 
 Del costo más bajo al más alto (en céntimos, sin errores de coma flotante); si dos cuestan
-lo mismo, por nombre, y los dos son «más baratos». La diferencia es contra el más barato:
+lo mismo, por nombre. La diferencia es contra el más barato:
 
 ```text
 Comercial del Valle ₡950,00 → Más barato
 Distribuidora Central ₡980,00 → +₡30,00
 Abarrotes La Unión ₡1 010,50 → +₡60,50
+```
+
+El servidor marca `cheapest` en todos los que tienen el costo más bajo; la pantalla
+(`costBadge` en `cost-badge.ts`) dice si es uno solo, un empate o todos iguales:
+
+```text
+Uno solo abajo              → «Más barato»
+Dos a ₡980 y uno a ₡1 010,50 → los dos «Más barato (empate)», el otro +₡30,50
+Todos a ₡980                → todos «Precios iguales» (ninguno es «más barato»)
 ```
 
 Una compra directa guarda su costo en `SupplierProduct.unitCost` (crea la relación si no

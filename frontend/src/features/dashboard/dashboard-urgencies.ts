@@ -28,12 +28,41 @@ export interface PendingReceipt {
   invoiceNumber: string;
 }
 
-/** Qué se puede hacer desde la tarjeta, sin salir del panel. */
+/**
+ * Qué se puede hacer desde la tarjeta: ver la lista en una ventana o ir a la
+ * pantalla donde se resuelve. Nada se guarda desde el panel: cargar una factura
+ * lleva a su verificación en Movimientos, donde se ve lo que entra y se confirma.
+ */
 export type UrgencyAction =
   | { kind: 'expirations'; label: string }
   | { kind: 'low-stock'; label: string }
-  | { kind: 'load-receipts'; label: string; receipts: PendingReceipt[] }
   | { kind: 'link'; label: string; to: string };
+
+/**
+ * A dónde lleva «Revisar y cargar»: con una sola factura, directo a su
+ * verificación («¿Está seguro de cargar esta entrega?»); con varias, a «Carga de
+ * pedido» para elegir cuál. `desde=panel` hace que «Cancelar» vuelva al panel.
+ *
+ * @example
+ * loadReceiptsPath([{ orderId: 'o1', receiptId: 'r1', … }]);
+ * // '/movimientos?pedido=o1&entrega=r1&desde=panel'
+ * loadReceiptsPath([r1, r2]); // '/movimientos?carga=1&desde=panel'
+ */
+export function loadReceiptsPath(receipts: PendingReceipt[]): string {
+  const [only] = receipts;
+
+  if (receipts.length === 1 && only !== undefined) {
+    const query = new URLSearchParams({
+      pedido: only.orderId,
+      entrega: only.receiptId,
+      desde: 'panel',
+    });
+
+    return `/movimientos?${query.toString()}`;
+  }
+
+  return '/movimientos?carga=1&desde=panel';
+}
 
 export interface Urgency {
   id: string;
@@ -145,9 +174,9 @@ export function buildUrgencies(input: UrgencyInput): Urgency[] {
         receipts.map((receipt) => receipt.supplierName),
       )}).`,
       action: {
-        kind: 'load-receipts',
-        label: receipts.length === 1 ? 'Cargar al inventario' : 'Cargar todas',
-        receipts,
+        kind: 'link',
+        label: receipts.length === 1 ? 'Revisar y cargar' : 'Elegir y cargar',
+        to: loadReceiptsPath(receipts),
       },
     });
   }
