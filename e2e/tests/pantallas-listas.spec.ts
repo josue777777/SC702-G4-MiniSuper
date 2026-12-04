@@ -296,6 +296,16 @@ test('Ayuda «?» en una ventana: va en su barra de título y Esc cierra la ayud
   await expect(settings).toBeVisible();
   await expect(help).toBeFocused();
 
+  // Al pie de la ventana, el globo se desplaza hasta verse completo (no queda cortado).
+  const plan = settings.getByRole('button', { name: '¿Cómo se piden más usuarios?' });
+
+  await plan.click();
+  await expect(page.getByRole('dialog', { name: '¿Cómo se piden más usuarios?' })).toBeInViewport({
+    ratio: 1,
+  });
+  await page.keyboard.press('Escape');
+  await expect(plan).toBeFocused();
+
   // Un segundo Esc ya cierra la ventana, como siempre.
   await page.keyboard.press('Escape');
   await expect(settings).toHaveCount(0);
