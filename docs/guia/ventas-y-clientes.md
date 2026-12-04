@@ -248,6 +248,11 @@ Fiados pendientes: #12 ₡6 000 y #15 ₡3 000        Abono: ₡7 000
   más; una persona tecleando es más lenta y no dispara la búsqueda.
 - Un código de 8, 12, 13 o 14 dígitos se revisa con el dígito de control (mismo
   cálculo de pesos 1 y 3 que en [Productos e inventario](productos-e-inventario.md)).
+- **Cola de lecturas** (`scan` en `use-pos.ts`): cada lectura espera a la anterior
+  y se agrega en el orden en que se leyó. El campo y el Enter siguen activos
+  mientras se busca («Buscando…»), así que escanear rápido o con la red lenta no
+  pierde productos. Mientras quede una lectura en cola no se puede finalizar la
+  venta: el producto que falta entraría a la siguiente.
 
 ### Día del negocio (`getDailyHistory`, `getDailySummary`)
 
@@ -276,6 +281,7 @@ además algo vence en 5 días, aparece «Ver todo (4)».
 | «Stock insuficiente: otra venta se llevó las unidades» | `sales.repository.ts` (`createSale`): otra caja vendió primero |
 | La venta se registró dos veces | La llave de idempotencia en `use-pos.ts` (debe ser la misma en el reintento) |
 | El lector no agrega el producto | `barcode-scanner.ts` (¿el foco está en un campo de texto?) y `GET /api/sales/lookup` |
+| Un producto escaneado rápido no entró | La cola de lecturas en `use-pos.ts` (`scan`); el botón «Agregar» nunca se deshabilita, porque con el botón por omisión deshabilitado el navegador ignora el Enter |
 | El total del día no coincide con el historial | El rango de fechas en `sales.service.ts` (UTC−6) |
 | El saldo del cliente no cuadra | `customers.repository.ts` (`getCreditTotals`) y las devoluciones de ventas a crédito |
 | No encuentro cómo registrar un abono | Clientes › botón «Registrar abono» en la fila del cliente (apagado si no debe nada) |
