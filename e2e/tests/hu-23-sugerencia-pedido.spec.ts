@@ -177,6 +177,14 @@ test.describe('con productos en su mínimo', () => {
     const form = page.getByRole('dialog', { name: 'Nuevo pedido' });
     await expect(form.getByLabel('Proveedor *')).toHaveValue(/.+/);
     await expect(form.getByLabel('Proveedor *').locator('option:checked')).toHaveText(CENTRAL);
+    // Lo que trae la sugerencia va primero, para revisarlo sin buscarlo entre todo
+    // el catálogo del proveedor: «Aceite 1 L» va antes por nombre, pero no se pidió.
+    const formRows = form
+      .getByRole('table', { name: 'Productos del proveedor' })
+      .locator('tbody tr');
+    await expect(formRows.nth(0)).toContainText('Arroz 1 kg');
+    await expect(formRows.nth(3)).toContainText('Frijoles 1 kg');
+    await expect(form).not.toContainText('Aceite 1 L');
     await expect(form.getByLabel('Cantidad de Arroz 1 kg')).toHaveValue('10');
     await expect(form).toContainText('Total (5 producto(s))');
     await saveEvidence(page, 'HU-23', 'pedido-precargado.png');
@@ -193,6 +201,42 @@ test.describe('con productos en su mínimo', () => {
       { code: 'P-04', quantity: 9 },
       { code: 'P-05', quantity: 9 },
     ]);
+  });
+
+  test('el buscador filtra mientras se escribe y el total sigue siendo el de todo el proveedor', async ({
+    page,
+  }) => {
+    const dialog = await openSuggestion(page);
+    const search = dialog.getByLabel('Buscar producto sugerido');
+    const rows = suggestedRows(dialog);
+
+    // Por nombre (sin tildes) o por código, sin botón «Buscar».
+    await search.fill('harina');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.nth(0)).toContainText('Harina 1 kg');
+    await search.fill('P-02');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.nth(0)).toContainText('Azúcar 1 kg');
+
+    // Lo que se escribe con la búsqueda puesta cuenta en el pedido completo.
+    await dialog.getByLabel('Cantidad de Azúcar 1 kg').fill('10');
+    // 31 500 + 4 × 900 = 35 100, con los 5 productos aunque se vea uno.
+    await expect(dialog).toContainText(/Total estimado \(5 producto\(s\)\)\s*₡35\s100,00/);
+
+    await search.fill('yuca');
+    await expect(dialog).toContainText(
+      `Ningún producto sugerido de ${CENTRAL} coincide con «yuca».`,
+    );
+
+    await dialog.getByRole('button', { name: 'Limpiar' }).click();
+    await expect(rows).toHaveCount(4);
+    await expect(dialog.getByLabel('Cantidad de Azúcar 1 kg')).toHaveValue('10');
+
+    // Otro proveedor empieza sin búsqueda.
+    await search.fill('arroz');
+    await dialog.getByLabel('Proveedor').selectOption({ label: 'Lácteos del Valle (1)' });
+    await expect(search).toHaveValue('');
+    await expect(rows.nth(0)).toContainText('Leche 1 L');
   });
 
   test('una cantidad en 0 se avisa y no deja crear el pedido; vacía, sale del total', async ({

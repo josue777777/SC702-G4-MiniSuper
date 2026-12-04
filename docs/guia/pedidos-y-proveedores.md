@@ -51,9 +51,12 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   bajo, HU-08), un proveedor a la vez: «IMPERIAL (3)» en el selector y «Sin proveedor» al
   final. Cada producto muestra stock / mínimo, su estado («Bajo», «Agotado»), la cantidad
   sugerida, la cantidad a pedir (se puede cambiar), el costo acordado y el subtotal; abajo, el
-  **total estimado** de ese proveedor. De 4 en 4; lo escrito se conserva al cambiar de página
-  o de proveedor. «Crear pedido a …» no guarda nada: abre «Nuevo pedido» ENCIMA, ya lleno,
-  para revisarlo y generarlo. Ahí «Cancelar» vuelve a la sugerencia con lo escrito; al generar
+  **total estimado** de ese proveedor. De 4 en 4, con buscador por nombre o código (un
+  proveedor puede tener decenas de productos en su mínimo); el buscador solo cambia lo que se
+  ve, el total es siempre el del proveedor completo. Lo escrito se conserva al cambiar de
+  página, de búsqueda o de proveedor. «Crear pedido a …» no guarda nada: abre «Nuevo pedido»
+  ENCIMA, ya lleno y con esos productos primero (`chosenFirst`), para revisarlo y generarlo
+  sin buscarlos entre todo el catálogo del proveedor. Ahí «Cancelar» vuelve a la sugerencia con lo escrito; al generar
   el pedido se cierran las dos y se abre «Ver pedido». «Sin proveedor» no se puede pedir: lleva
   a Inventario para asignarle uno. Si nada está bajo el mínimo, la ventana lo dice («No hay
   sugerencias pendientes…»).
@@ -155,7 +158,9 @@ Responde  200 { data: OrderSuggestionGroup[] }   ([] si nada está bajo el míni
 ```
 
 En la ventana, «Crear pedido a …» llama a `OrdersSection`, que abre `PurchaseOrderForm`
-con `initialSupplierId` e `initialQuantities`. El pedido se guarda con el mismo
+con `initialSupplierId` e `initialQuantities`; `chosenFirst` (en `purchase-order-form.ts`)
+pone primero los productos que traen cantidad, con las cantidades con que abre (las filas no
+saltan mientras se escribe). El pedido se guarda con el mismo
 `POST /api/purchase-orders` de HU-24: el costo lo vuelve a poner el servidor.
 
 ### Otras rutas

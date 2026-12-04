@@ -10,6 +10,7 @@ import { formatMoney } from '../products/money';
 import {
   buildOrderLines,
   calculateOrderTotal,
+  chosenFirst,
   toOrderPayload,
   validateOrder,
   type QuantityInputs,
@@ -39,8 +40,8 @@ interface PurchaseOrderFormProps {
  *
  * Se abre en una ventana modal, encima del historial, para que la pantalla de
  * atrás no distraiga mientras se arma el pedido. Desde la sugerencia de pedido
- * (HU-23) abre con el proveedor y las cantidades ya puestos, para revisarlos y
- * ajustarlos antes de generar el pedido.
+ * (HU-23) abre con el proveedor y las cantidades ya puestos, y esos productos
+ * primero, para revisarlos y ajustarlos antes de generar el pedido.
  */
 export function PurchaseOrderForm({
   suppliers,
@@ -58,7 +59,8 @@ export function PurchaseOrderForm({
   const [search, setSearch] = useState('');
 
   const supplier = suppliers.find((item) => item.id === supplierId);
-  const products = supplier?.products ?? [];
+  // Lo que trae la sugerencia (HU-23) va primero; sin ella, el orden de siempre.
+  const products = chosenFirst(supplier?.products ?? [], initialQuantities);
   const lines = buildOrderLines(products, quantities);
   const visible = products.filter((product) =>
     matchesSearch(search, product.productCode, product.productName),

@@ -4,6 +4,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { matchesSearch } from '../../components/list-search';
+import { ListSearch } from '../../components/ListSearch';
 import { Modal } from '../../components/Modal';
 import { Pagination } from '../../components/Pagination';
 import { MODAL_PAGE_SIZE, usePagination } from '../../components/use-pagination';
@@ -43,8 +45,12 @@ interface OrderSuggestionModalProps {
  * cantidad sugerida, costo acordado, subtotal y total estimado, para que el
  * dueño decida si pide y cuánto.
  *
+ * Un proveedor puede tener decenas de productos en su mínimo: se ven de 4 en 4,
+ * con buscador por nombre o código que filtra mientras se escribe. El buscador
+ * solo cambia lo que se ve; el total estimado es siempre el del proveedor completo.
+ *
  * Las cantidades se pueden cambiar; se guardan por producto, así que no se
- * pierden al cambiar de página ni de proveedor. «Crear pedido» no guarda nada:
+ * pierden al cambiar de página, de búsqueda ni de proveedor. «Crear pedido» no guarda nada:
  * abre el formulario de pedido ya lleno (encima de esta ventana) para
  * confirmarlo. «Sin proveedor» no se puede pedir: lleva a Inventario.
  */
@@ -53,6 +59,7 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
   const [state, setState] = useState<SuggestionState>({ phase: 'loading' });
   const [selectedKey, setSelectedKey] = useState('');
   const [quantities, setQuantities] = useState<QuantityInputs>({});
+  const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -79,7 +86,9 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
   const groups = state.phase === 'ready' ? state.groups : [];
   const group = groups.find((candidate) => groupKey(candidate) === selectedKey);
   const items = group?.items ?? [];
-  const pages = usePagination(items, selectedKey, MODAL_PAGE_SIZE);
+  // El buscador solo cambia lo que se ve: el total y los errores son del proveedor completo.
+  const visible = items.filter((item) => matchesSearch(search, item.productCode, item.productName));
+  const pages = usePagination(visible, `${selectedKey}|${search}`, MODAL_PAGE_SIZE);
   const supplierId = group?.supplierId ?? null;
 
   // Solo cuenta lo escrito para este proveedor: un error en otro grupo no bloquea este.
@@ -138,7 +147,11 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
               <select
                 id="suggestion-supplier"
                 value={selectedKey}
-                onChange={(event) => setSelectedKey(event.target.value)}
+                onChange={(event) => {
+                  // Otro proveedor tiene otros productos: se empieza sin búsqueda.
+                  setSelectedKey(event.target.value);
+                  setSearch('');
+                }}
               >
                 {groups.map((candidate) => (
                   <option key={groupKey(candidate)} value={groupKey(candidate)}>
@@ -148,6 +161,22 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
               </select>
             </div>
           </div>
+
+          <div className="toolbar">
+            <ListSearch
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar por nombre o código"
+              label="Buscar producto sugerido"
+            />
+          </div>
+          {visible.length === 0 ? (
+            <p className="muted" role="status">
+              {`Ningún producto sugerido ${
+                group.supplierName === null ? 'sin proveedor' : `de ${group.supplierName}`
+              } coincide con «${search.trim()}».`}
+            </p>
+          ) : null}
 
           <div className="table-wrapper">
             <table className="table" aria-label="Productos sugeridos">

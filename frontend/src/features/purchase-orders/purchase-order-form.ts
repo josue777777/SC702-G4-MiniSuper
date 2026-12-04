@@ -84,6 +84,25 @@ export function buildOrderLines(
 }
 
 /**
+ * Productos del proveedor con los que ya traen cantidad primero (los de la
+ * sugerencia de pedido, HU-23), para revisarlos sin buscarlos entre todo el
+ * catálogo. Cada parte conserva su orden. Se calcula con las cantidades con que
+ * abre el formulario, no con lo que se escribe después: las filas no saltan.
+ *
+ * @example
+ * chosenFirst([{ productId: 'a' }, { productId: 'b' }, { productId: 'c' }], { c: '5' });
+ * // [{ productId: 'c' }, { productId: 'a' }, { productId: 'b' }]
+ */
+export function chosenFirst<T extends Pick<SupplierProduct, 'productId'>>(
+  products: T[],
+  initialQuantities: QuantityInputs,
+): T[] {
+  const chosen = (product: T) => (initialQuantities[product.productId] ?? '').trim() !== '';
+
+  return [...products.filter(chosen), ...products.filter((product) => !chosen(product))];
+}
+
+/**
  * Total que se muestra mientras se arma el pedido: suma de los subtotales, en
  * céntimos. El total que se guarda lo calcula el servidor con el costo acordado.
  *
