@@ -507,5 +507,72 @@ describe.skipIf(!databaseName.endsWith('_test'))(
         expect(total(report, 'Total general de deudas')).toBe('0.00');
       });
     });
+
+    describe('volumen (prueba de rendimiento del 04/12)', () => {
+      const C = '0b000000-0000-4000-8000-0000000000f1';
+      const COUNT = 4_101; // más de un bloque de 4 000: obliga a leer por bloques
+
+      it('lee el detalle por bloques sin perder ventas ni cambiar el orden', async () => {
+        await prisma.business.upsert({
+          where: { id: C },
+          create: { id: C, name: 'Negocio con volumen' },
+          update: {},
+        });
+
+        const category = await prisma.category.create({ data: { businessId: C, name: 'Varios' } });
+        const product = await prisma.product.create({
+          data: {
+            businessId: C,
+            code: 'V1',
+            name: 'Producto de volumen',
+            price: '1000.00',
+            cost: '600.00',
+            stock: 0,
+            categoryId: category.id,
+          },
+        });
+        const sales = Array.from({ length: COUNT }, (_, index) => ({
+          id: crypto.randomUUID(),
+          businessId: C,
+          number: index + 1,
+          // Una venta por minuto desde el 01/03 a las 8:00 (hora de Costa Rica).
+          createdAt: new Date(cr('2026-03-01T08:00:00').getTime() + index * 60_000),
+          paymentMethod: 'CASH' as const,
+          total: '1000.00',
+        }));
+
+        await prisma.sale.createMany({ data: sales });
+        await prisma.saleItem.createMany({
+          data: sales.map((sale) => ({
+            saleId: sale.id,
+            productId: product.id,
+            quantity: 1,
+            unitPrice: '1000.00',
+            unitCost: '600.00',
+          })),
+        });
+
+        const data = await new ReportsRepository(C).sales(
+          { from: '2026-03-01', to: '2026-03-31' },
+          cr('2026-03-01T00:00:00'),
+          cr('2026-04-01T00:00:00'),
+        );
+
+        expect(data.sales).toHaveLength(COUNT);
+        expect(data.sales.every((sale) => sale.items.length === 1)).toBe(true);
+        // Más reciente primero, también al pasar de un bloque al siguiente.
+        expect(data.sales.map((sale) => sale.number)).toEqual(
+          Array.from({ length: COUNT }, (_, index) => COUNT - index),
+        );
+
+        const report = await new ReportsService(new ReportsRepository(C)).sales({
+          from: '2026-03-01',
+          to: '2026-03-31',
+        });
+
+        expect(total(report, 'Transacciones')).toBe(COUNT);
+        expect(total(report, 'Total vendido (neto)')).toBe(formatCents(100_000n * BigInt(COUNT)));
+      });
+    });
   },
 );

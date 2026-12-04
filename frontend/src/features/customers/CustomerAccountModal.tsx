@@ -155,8 +155,8 @@ export function CustomerAccountModal({
                   <tbody>
                     {pages.pageItems.map((fiado) => (
                       <tr key={fiado.saleId}>
-                        <td>#{fiado.number}</td>
-                        <td>{formatFiadoDate(fiado.createdAt)}</td>
+                        <td className="table__code">#{fiado.number}</td>
+                        <td className="table__code">{formatFiadoDate(fiado.createdAt)}</td>
                         <td className="table__number">{formatMoney(fiado.originalAmount)}</td>
                         <td className="table__number">{formatMoney(fiado.effectiveAmount)}</td>
                         <td className="table__number">{formatMoney(fiado.paidAmount)}</td>

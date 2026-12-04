@@ -59,6 +59,8 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   factura» o «📄 Ver factura proveedor», junto a «Cargar al inventario».
 - **Historial** con filtros que se aplican solos: buscador (PED-0007, factura,
   proveedor o producto), proveedor, estado (también «Con carga pendiente») y período.
+  Van en el mismo panel que Reportes (`FilterField`, etiqueta arriba de cada campo)
+  y «Limpiar filtros» queda a la derecha.
 
 En el menú es una sola entrada, **Pedidos**, con dos pestañas: «Pedidos» y
 «Proveedores» (`/orders?seccion=proveedores`). Las dos usan el permiso `purchasing`

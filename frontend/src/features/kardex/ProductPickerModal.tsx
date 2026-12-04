@@ -212,7 +212,7 @@ export function ProductPickerModal({ onPick, onClose }: ProductPickerModalProps)
             <tbody>
               {shown.items.map((item) => (
                 <tr key={item.id}>
-                  <td>{item.code}</td>
+                  <td className="table__code">{item.code}</td>
                   <td>
                     {item.name}
                     {item.isActive ? null : (

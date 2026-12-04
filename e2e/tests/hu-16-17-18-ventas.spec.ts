@@ -240,6 +240,38 @@ test.describe('HU-16 — venta con código de barras', () => {
     await expect(search).toHaveCount(0);
   });
 
+  test('escanear seguido con la red lenta no pierde ningún producto y respeta el orden', async ({
+    page,
+  }) => {
+    // Cada búsqueda tarda 400 ms: el lector manda el siguiente código antes de
+    // que vuelva el anterior. Antes, el Enter se ignoraba y el producto no se cobraba.
+    await page.route('**/api/sales/lookup**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.continue();
+    });
+    await openSales(page);
+
+    const field = page.getByLabel('Código de barras o código del producto');
+
+    await field.pressSequentially(`${CODE.coffee}\n`, { delay: 5 });
+    await field.pressSequentially(`${CODE.rice}\n`, { delay: 5 });
+    await field.pressSequentially(`${CODE.coffee}\n`, { delay: 5 });
+
+    // Mientras se busca, el campo sigue aceptando lecturas y no quedan códigos olvidados.
+    await expect(field).toHaveValue('');
+    await expect(page.getByLabel('Cantidad de Café molido 500 g')).toHaveValue('2');
+    await expect(page.getByLabel('Cantidad de Arroz 1 kg')).toHaveValue('1');
+    await expect(page.getByTestId('cart-total')).toContainText(/3\s900,00/); // 2×1500 + 900
+    // Terminó la cola: el botón vuelve a «Agregar» y se puede cobrar.
+    await expect(page.getByRole('button', { name: 'Agregar', exact: true })).toBeVisible();
+
+    // Orden de lectura: primero el café, después el arroz.
+    const rows = page.getByRole('table', { name: 'Productos de la venta' }).locator('tbody tr');
+
+    await expect(rows.first()).toContainText('Café molido 500 g');
+    await expect(rows.nth(1)).toContainText('Arroz 1 kg');
+  });
+
   test('no deja agregar más unidades que el stock', async ({ page }) => {
     await openSales(page);
 

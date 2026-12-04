@@ -39,7 +39,7 @@ export function ProductLotsModal({
           <tbody>
             {pages.pageItems.map((lot) => (
               <tr key={lot.id}>
-                <td>{lot.lotNumber}</td>
+                <td className="table__code">{lot.lotNumber}</td>
                 <td>
                   {lot.expirationDate === null ? 'Sin fecha' : formatLotDate(lot.expirationDate)}
                 </td>
