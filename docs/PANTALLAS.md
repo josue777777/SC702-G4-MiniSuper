@@ -48,6 +48,10 @@ Reglas:
   oscuro del menú (`--color-sidebar`) con el ícono de la pantalla (el mismo dibujo del
   menú, `NavIcon`) y, al lado, el título y su frase. Nunca un `<header className="page-header">`
   escrito a mano: así todas se ven iguales.
+- **El encabezado cabe en una línea.** En pantallas medianas (tablet, hasta 1180 px) el
+  nombre del negocio se acorta con «…», el rol y el atajo `Ctrl K` se esconden y el nombre
+  de la persona se ve completo (`.topbar__*` en `global.css`). En la caja, si el cobro queda
+  debajo del carrito, «Total a cobrar» va fijo abajo (`TotalBar.tsx`).
 - **La persona decide a dónde va.** «Cancelar» vuelve a la ventana o pantalla de antes,
   nunca a otra; una acción solo lleva a otra pantalla cuando eso es lo que se pidió (por
   ejemplo, «Registrar y cargar al inventario» lleva a Movimientos para la verificación).

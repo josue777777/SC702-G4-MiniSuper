@@ -1,4 +1,5 @@
 /** Panel de cobro que asocia el cliente opcional a una venta al contado (HU-36). */
+import { POS_DISPLAY_ID } from './TotalBar';
 import type { Customer, CustomerPayload, PaymentMethod } from '../../types/sales';
 import { NavIcon } from '../../layouts/NavIcon';
 import type { NavIconName } from '../../layouts/navigation';
@@ -51,7 +52,7 @@ export function CheckoutPanel(props: CheckoutPanelProps) {
 
   return (
     <section className="card pos__checkout" aria-label="Cobro">
-      <div className="pos__display">
+      <div className="pos__display" id={POS_DISPLAY_ID}>
         <span className="pos__display-label">Total a cobrar</span>
         <strong className="pos__display-total">{formatMoney(total)}</strong>
         <span className="pos__display-detail">

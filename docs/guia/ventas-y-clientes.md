@@ -172,6 +172,7 @@ pages/SalesPage.tsx                 pestañas «Caja» e «Historial del día»
   ├─ ScannerBar.tsx / barcode-scanner.ts   el lector de código de barras
   ├─ CartTable.tsx / cart.ts        el carrito y sus cálculos
   ├─ CheckoutPanel.tsx / cash-suggestions.ts   cobro y montos rápidos
+  ├─ TotalBar.tsx                   «Total a cobrar» fijo abajo en tablet, mientras el cobro no se ve
   ├─ CustomerPicker.tsx             cliente requerido para fiar u opcional al contado (HU-36)
   ├─ ReceiptModal.tsx / SaleReceipt.tsx       comprobante para imprimir
   └─ SalesHistory.tsx / SaleProductsModal.tsx / SaleDetailModal.tsx / SaleAdjustmentModal.tsx
@@ -297,6 +298,7 @@ cargaba directo, y un clic por error subía el stock sin que nadie lo revisara.
 | «El pago supera la deuda pendiente» | Es la regla de HU-19: no hay saldos a favor. `credit.ts` (`decidePayment`) y la vista previa en `payment-preview.ts` |
 | El abono se registró dos veces | La llave de idempotencia de `PaymentModal.tsx` y `CreditRepository.recordPayment` (una transacción por abono) |
 | No se puede devolver una venta | Ya está anulada o devuelta del todo: `adjustSale` |
+| En tablet no se ve «Total a cobrar» | `TotalBar.tsx`: la barra aparece solo cuando el visor del cobro (`pos-total-display`) no se ve entero; «Ir a cobrar» baja hasta él. En computadora nunca aparece |
 | No aparece una compra al contado en el historial del cliente | Revisar que se haya elegido el cliente opcional en la caja y que la venta guarde `customerId` |
 
 Pruebas: `backend/src/**/sales*.test.ts`, `sales-history.service.test.ts`,
