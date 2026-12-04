@@ -191,14 +191,27 @@ test('«Usar como principal» abre «Modificar producto» con ese proveedor y na
   );
 
   // Antes de guardar dice qué va a pasar, y el precio de compra ya es lo que cobra él.
-  await expect(form.getByRole('status')).toContainText(
-    'El precio de compra pasa a ₡950,00, lo que cobra Comercial del Valle.',
+  // Más barato: el aviso es verde y dice cuánto baja por unidad.
+  const note = form.getByRole('status');
+
+  await expect(note).toContainText(
+    'El precio de compra baja de ₡980,00 a ₡950,00 (₡30,00 menos por unidad), lo que cobra Comercial del Valle.',
   );
+  await expect(note).toHaveClass(/alert--success/);
   await expect(form.getByRole('status')).toContainText(
     'Distribuidora Central queda como proveedor secundario, con su costo.',
   );
   await form.getByRole('tab', { name: 'Precios' }).click();
   await expect(form.getByLabel('Precio de compra (₡)')).toHaveValue('950.00');
+
+  // Más caro: amarillo (advertencia, no error). De vuelta al guardado: sin aviso.
+  await form.getByRole('tab', { name: 'General' }).click();
+  await form.getByLabel('Proveedor principal').selectOption({ label: 'Abarrotes La Unión' });
+  await expect(note).toContainText('El precio de compra sube de ₡980,00 a ₡1');
+  await expect(note).toContainText('(₡30,50 más por unidad), lo que cobra Abarrotes La Unión.');
+  await expect(note).toHaveClass(/alert--warning/);
+  await form.getByLabel('Proveedor principal').selectOption({ label: 'Distribuidora Central' });
+  await expect(note).toHaveCount(0);
 
   // Cancelar no cambia nada.
   await form.getByRole('button', { name: 'Cancelar' }).click();
