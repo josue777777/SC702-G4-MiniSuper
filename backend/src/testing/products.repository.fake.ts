@@ -63,7 +63,7 @@ export interface FakeProductsState {
 
 /**
  * Implementa la interfaz pública de `ProductsRepository`. Se escriben a mano
- * los dieciséis métodos para que, si el contrato cambia, la compilación de los tests
+ * los diecisiete métodos para que, si el contrato cambia, la compilación de los tests
  * lo delate en lugar de pasar por alto el método nuevo.
  */
 export class FakeProductsRepository implements ProductsRepository {
@@ -146,6 +146,13 @@ export class FakeProductsRepository implements ProductsRepository {
     return Promise.resolve(this.categories.find((category) => category.id === categoryId) ?? null);
   }
 
+  /** Lo que cobra cada proveedor por cada producto: clave `productId|supplierId` (HU-39). */
+  readonly supplierCosts = new Map<string, string>();
+
+  findSupplierCost(productId: string, supplierId: string): Promise<string | null> {
+    return Promise.resolve(this.supplierCosts.get(`${productId}|${supplierId}`) ?? null);
+  }
+
   findActiveSupplier(supplierId: string): Promise<ReferenceOption | null> {
     return Promise.resolve(this.suppliers.find((supplier) => supplier.id === supplierId) ?? null);
   }
@@ -201,7 +208,7 @@ export class FakeProductsRepository implements ProductsRepository {
       name: plan.fields.name,
       categoryId: plan.fields.categoryId,
       price: plan.fields.price,
-      cost: plan.fields.cost,
+      cost: plan.principalCost.productCost,
       stock: plan.fields.stock,
       perishable: plan.fields.perishable ?? current.perishable,
       unit: plan.fields.unit ?? current.unit,
