@@ -56,9 +56,12 @@ function fromCents(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 
-/** Líneas del pedido: solo los productos con una cantidad válida. */
+/**
+ * Líneas del pedido: solo los productos con una cantidad válida. Sirve igual
+ * para el catálogo del proveedor (HU-24) y para la sugerencia de pedido (HU-23).
+ */
 export function buildOrderLines(
-  products: SupplierProduct[],
+  products: Pick<SupplierProduct, 'productId' | 'productName' | 'unitCost'>[],
   quantities: QuantityInputs,
 ): OrderLine[] {
   return products.flatMap((product) => {
@@ -78,6 +81,25 @@ export function buildOrderLines(
       },
     ];
   });
+}
+
+/**
+ * Productos del proveedor con los que ya traen cantidad primero (los de la
+ * sugerencia de pedido, HU-23), para revisarlos sin buscarlos entre todo el
+ * catálogo. Cada parte conserva su orden. Se calcula con las cantidades con que
+ * abre el formulario, no con lo que se escribe después: las filas no saltan.
+ *
+ * @example
+ * chosenFirst([{ productId: 'a' }, { productId: 'b' }, { productId: 'c' }], { c: '5' });
+ * // [{ productId: 'c' }, { productId: 'a' }, { productId: 'b' }]
+ */
+export function chosenFirst<T extends Pick<SupplierProduct, 'productId'>>(
+  products: T[],
+  initialQuantities: QuantityInputs,
+): T[] {
+  const chosen = (product: T) => (initialQuantities[product.productId] ?? '').trim() !== '';
+
+  return [...products.filter(chosen), ...products.filter((product) => !chosen(product))];
 }
 
 /**

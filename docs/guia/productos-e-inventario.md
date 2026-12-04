@@ -274,7 +274,9 @@ lo guarda (con cantidad 0), para que quede constancia de que se contó.
 ### Stock bajo (`isLowStock`)
 
 `minStock > 0 y stock ≤ minStock`. Mínimo 5: con 5 o menos hay alerta. Un mínimo de 0
-significa «no definido» y nunca alerta.
+significa «no definido» y nunca alerta. La base aplica la misma regla en
+`repositories/low-stock.ts` (`lowStockWhere`), que comparten esta alerta y la sugerencia de
+pedido (HU-23, ver `pedidos-y-proveedores.md`): las dos pantallas nunca discrepan.
 
 ### Vencimientos (`classifyExpiration`, días = vencimiento − hoy en Costa Rica)
 

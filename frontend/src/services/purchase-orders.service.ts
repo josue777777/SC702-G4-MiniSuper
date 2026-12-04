@@ -1,4 +1,5 @@
 import type {
+  OrderSuggestionGroup,
   PurchaseOrder,
   PurchaseOrderPayload,
   PurchaseOrderSummary,
@@ -20,6 +21,15 @@ export const purchaseOrdersService = {
     const query = supplierId === undefined ? '' : `?supplierId=${encodeURIComponent(supplierId)}`;
     const response = await apiGet<DataResponse<PurchaseOrderSummary[]>>(
       `/api/purchase-orders${query}`,
+    );
+
+    return response.data;
+  },
+
+  /** HU-23: productos en su mínimo, agrupados por el proveedor a quien pedirlos. */
+  async suggestions(): Promise<OrderSuggestionGroup[]> {
+    const response = await apiGet<DataResponse<OrderSuggestionGroup[]>>(
+      '/api/purchase-orders/suggestions',
     );
 
     return response.data;

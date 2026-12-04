@@ -55,6 +55,60 @@ describe('POST /api/purchase-orders (HU-24)', () => {
   });
 });
 
+describe('GET /api/purchase-orders/suggestions (HU-23)', () => {
+  it('responde 200 con la sugerencia agrupada por proveedor (no la toma como un id)', async () => {
+    const repository = new FakePurchaseOrdersRepository();
+    repository.lowStockCandidates = [
+      {
+        productId: RICE_ID,
+        productCode: 'P002',
+        productName: 'Arroz 1 kg',
+        stock: 2,
+        minStock: 10,
+        maxStock: 20,
+        suppliers: [
+          {
+            supplierId: SUPPLIER_ID,
+            supplierName: 'Distribuidora Central',
+            unitCost: '700.00',
+            isPreferred: true,
+          },
+        ],
+      },
+    ];
+
+    const response = await request(buildApp(repository)).get('/api/purchase-orders/suggestions');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([
+      {
+        supplierId: SUPPLIER_ID,
+        supplierName: 'Distribuidora Central',
+        estimatedTotal: '12600.00',
+        items: [
+          {
+            productId: RICE_ID,
+            productCode: 'P002',
+            productName: 'Arroz 1 kg',
+            stock: 2,
+            minStock: 10,
+            maxStock: 20,
+            suggestedQuantity: 18,
+            unitCost: '700.00',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('responde [] cuando ningún producto está en su mínimo', async () => {
+    const response = await request(buildApp()).get('/api/purchase-orders/suggestions');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+  });
+});
+
 describe('GET /api/purchase-orders (HU-22)', () => {
   it('filtra por proveedor y devuelve [] si ese proveedor no tiene pedidos', async () => {
     const app = buildApp();

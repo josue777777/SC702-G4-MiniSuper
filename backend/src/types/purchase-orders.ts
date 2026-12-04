@@ -137,6 +137,57 @@ export interface CreatePurchaseOrderPlan {
   items: { productId: string; quantity: number; unitCost: MoneyString }[];
 }
 
+/** Proveedor ACTIVO que suministra un producto, con su costo acordado (HU-23). */
+export interface CandidateSupplier {
+  supplierId: string;
+  supplierName: string;
+  unitCost: MoneyString;
+  /** Proveedor principal del producto (`SupplierProduct.isPreferred`). */
+  isPreferred: boolean;
+}
+
+/**
+ * Producto activo en su mínimo o por debajo (la regla de HU-08), tal como lo
+ * trae la base para armar la sugerencia de pedido (HU-23). `suppliers` tiene
+ * solo los proveedores activos; vacío si no le queda ninguno.
+ */
+export interface LowStockCandidate {
+  productId: string;
+  productCode: string;
+  productName: string;
+  stock: number;
+  minStock: number;
+  /** Stock máximo (HU-38); 0 = no definido. */
+  maxStock: number;
+  suppliers: CandidateSupplier[];
+}
+
+/** Producto sugerido para pedir (HU-23), con cuánto pedir y a qué costo. */
+export interface OrderSuggestionItem {
+  productId: string;
+  productCode: string;
+  productName: string;
+  stock: number;
+  minStock: number;
+  maxStock: number;
+  /** Cuánto pedir: hasta el máximo o, sin máximo, hasta pasar el mínimo (`suggestedQuantity`). */
+  suggestedQuantity: number;
+  /** Costo acordado con el proveedor del grupo; `null` en «Sin proveedor». */
+  unitCost: MoneyString | null;
+}
+
+/**
+ * Productos sugeridos de un mismo proveedor (HU-23). El grupo «Sin proveedor»
+ * tiene `supplierId` y `supplierName` en `null`, no tiene total y va al final.
+ */
+export interface OrderSuggestionGroup {
+  supplierId: string | null;
+  supplierName: string | null;
+  items: OrderSuggestionItem[];
+  /** Suma de cantidad sugerida × costo; `null` en «Sin proveedor». */
+  estimatedTotal: MoneyString | null;
+}
+
 /** Lo que envía el formulario de recepción (HU-38). */
 export interface ReceiveOrderFields {
   invoiceNumber: string;

@@ -1,9 +1,11 @@
 import { prisma } from '../config/prisma.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { nextDocumentNumber } from './document-sequence.js';
+import { lowStockWhere } from './low-stock.js';
 import { addStockWithLots } from './stock-entries.js';
 import type {
   CreatePurchaseOrderPlan,
+  LowStockCandidate,
   PurchaseOrderDto,
   PurchaseOrderStatus,
   PurchaseOrderSummaryDto,
@@ -310,6 +312,51 @@ export class PurchaseOrdersRepository {
         unitCost: item.unitCost.toFixed(2),
       })),
     };
+  }
+
+  /**
+   * HU-23 — productos activos en su mínimo o por debajo (regla de HU-08), con
+   * los proveedores ACTIVOS que los suministran y su costo acordado. Es una sola
+   * consulta: la base compara stock y mínimo, sin recorrer todo el catálogo.
+   */
+  async listLowStockCandidates(): Promise<LowStockCandidate[]> {
+    const rows = await prisma.product.findMany({
+      where: lowStockWhere(this.businessId),
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        stock: true,
+        minStock: true,
+        maxStock: true,
+        supplierProducts: {
+          where: { supplier: { isActive: true, businessId: this.businessId } },
+          select: {
+            supplierId: true,
+            unitCost: true,
+            isPreferred: true,
+            supplier: { select: { name: true } },
+          },
+          orderBy: { supplier: { name: 'asc' } },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return rows.map((row) => ({
+      productId: row.id,
+      productCode: row.code,
+      productName: row.name,
+      stock: row.stock,
+      minStock: row.minStock,
+      maxStock: row.maxStock,
+      suppliers: row.supplierProducts.map((item) => ({
+        supplierId: item.supplierId,
+        supplierName: item.supplier.name,
+        unitCost: item.unitCost.toFixed(2),
+        isPreferred: item.isPreferred,
+      })),
+    }));
   }
 
   /**
