@@ -56,9 +56,12 @@ function fromCents(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 
-/** Líneas del pedido: solo los productos con una cantidad válida. */
+/**
+ * Líneas del pedido: solo los productos con una cantidad válida. Sirve igual
+ * para el catálogo del proveedor (HU-24) y para la sugerencia de pedido (HU-23).
+ */
 export function buildOrderLines(
-  products: SupplierProduct[],
+  products: Pick<SupplierProduct, 'productId' | 'productName' | 'unitCost'>[],
   quantities: QuantityInputs,
 ): OrderLine[] {
   return products.flatMap((product) => {

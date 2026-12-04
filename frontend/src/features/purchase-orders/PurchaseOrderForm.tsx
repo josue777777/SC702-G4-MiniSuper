@@ -20,6 +20,10 @@ interface PurchaseOrderFormProps {
   busy: boolean;
   /** Error que devolvió la API al guardar; se muestra dentro de la ventana. */
   serverError?: string | null;
+  /** Proveedor ya elegido al abrir (desde la sugerencia de pedido, HU-23). */
+  initialSupplierId?: string;
+  /** Cantidades con que abre (las de la sugerencia de pedido, HU-23). */
+  initialQuantities?: QuantityInputs;
   onCancel: () => void;
   onSubmit: (payload: PurchaseOrderPayload) => void;
 }
@@ -34,17 +38,21 @@ interface PurchaseOrderFormProps {
  * cambiar de página o de búsqueda, y el total suma todo el pedido.
  *
  * Se abre en una ventana modal, encima del historial, para que la pantalla de
- * atrás no distraiga mientras se arma el pedido.
+ * atrás no distraiga mientras se arma el pedido. Desde la sugerencia de pedido
+ * (HU-23) abre con el proveedor y las cantidades ya puestos, para revisarlos y
+ * ajustarlos antes de generar el pedido.
  */
 export function PurchaseOrderForm({
   suppliers,
   busy,
   serverError = null,
+  initialSupplierId = '',
+  initialQuantities = {},
   onCancel,
   onSubmit,
 }: PurchaseOrderFormProps) {
-  const [supplierId, setSupplierId] = useState('');
-  const [quantities, setQuantities] = useState<QuantityInputs>({});
+  const [supplierId, setSupplierId] = useState(initialSupplierId);
+  const [quantities, setQuantities] = useState<QuantityInputs>(initialQuantities);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');

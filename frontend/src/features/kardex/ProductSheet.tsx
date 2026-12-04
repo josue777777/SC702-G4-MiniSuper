@@ -4,7 +4,8 @@ import type { KardexAmounts, KardexProduct } from '../../types/kardex';
 import { UNITS_OF_MEASURE } from '../../types/products';
 import { formatMoney } from '../products/money';
 import { FlowAmount } from './FlowAmount';
-import { formatLotDate, stockStatus, type StockStatus } from './kardex-format';
+import { stockStatus, type StockStatus } from '../products/stock-status';
+import { formatLotDate } from './kardex-format';
 import { ProductLotsModal } from './ProductLotsModal';
 import { useKeyedRequest } from './use-keyed-request';
 
