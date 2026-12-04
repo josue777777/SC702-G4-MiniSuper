@@ -162,6 +162,32 @@ export interface LowStockCandidate {
   suppliers: CandidateSupplier[];
 }
 
+/** Producto sugerido para pedir (HU-23), con cuánto pedir y a qué costo. */
+export interface OrderSuggestionItem {
+  productId: string;
+  productCode: string;
+  productName: string;
+  stock: number;
+  minStock: number;
+  maxStock: number;
+  /** Cuánto pedir: hasta el máximo o, sin máximo, hasta pasar el mínimo (`suggestedQuantity`). */
+  suggestedQuantity: number;
+  /** Costo acordado con el proveedor del grupo; `null` en «Sin proveedor». */
+  unitCost: MoneyString | null;
+}
+
+/**
+ * Productos sugeridos de un mismo proveedor (HU-23). El grupo «Sin proveedor»
+ * tiene `supplierId` y `supplierName` en `null`, no tiene total y va al final.
+ */
+export interface OrderSuggestionGroup {
+  supplierId: string | null;
+  supplierName: string | null;
+  items: OrderSuggestionItem[];
+  /** Suma de cantidad sugerida × costo; `null` en «Sin proveedor». */
+  estimatedTotal: MoneyString | null;
+}
+
 /** Lo que envía el formulario de recepción (HU-38). */
 export interface ReceiveOrderFields {
   invoiceNumber: string;

@@ -130,4 +130,4 @@ apiRouter.use(
   ...businessRequired,
   requirePermission('purchasing'),
   purchaseOrdersRouter,
-); // HU-22, HU-24
+); // HU-22, HU-23, HU-24

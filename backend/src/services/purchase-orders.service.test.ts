@@ -9,10 +9,13 @@ import {
   RICE_ID,
   SUPPLIER_ID,
 } from '../testing/purchase-orders.repository.fake.js';
+import type { CandidateSupplier, LowStockCandidate } from '../types/purchase-orders.js';
 import {
   calculateTotal,
+  chooseSupplier,
   PurchaseOrdersService,
   resolveReceiptLots,
+  suggestedQuantity,
 } from './purchase-orders.service.js';
 
 /** Reglas de negocio de pedidos a proveedor (HU-22, HU-24), con el doble de repositorio. */
@@ -31,6 +34,131 @@ describe('calculateTotal', () => {
         { quantity: 10, unitCost: '0.10' },
       ]),
     ).toBe('3002.50');
+  });
+});
+
+describe('suggestedQuantity (HU-23)', () => {
+  it('repone hasta el máximo cuando está definido por encima del mínimo', () => {
+    expect(suggestedQuantity(2, 10, 20)).toBe(18);
+  });
+
+  it('sin máximo, repone hasta pasar el mínimo por una unidad', () => {
+    expect(suggestedQuantity(5, 5, 0)).toBe(1);
+    expect(suggestedQuantity(0, 5, 0)).toBe(6);
+  });
+
+  it('un máximo que no supera el mínimo no cuenta', () => {
+    expect(suggestedQuantity(3, 10, 8)).toBe(8);
+  });
+});
+
+describe('chooseSupplier (HU-23)', () => {
+  const a: CandidateSupplier = {
+    supplierId: SUPPLIER_ID,
+    supplierName: 'Distribuidora Central',
+    unitCost: '1000.50',
+    isPreferred: false,
+  };
+  const b: CandidateSupplier = {
+    supplierId: OTHER_SUPPLIER_ID,
+    supplierName: 'Lácteos del Valle',
+    unitCost: '690.00',
+    isPreferred: false,
+  };
+
+  it('elige al proveedor principal', () => {
+    expect(chooseSupplier([a, { ...b, isPreferred: true }])?.supplierId).toBe(OTHER_SUPPLIER_ID);
+  });
+
+  it('sin principal, elige al único proveedor activo', () => {
+    expect(chooseSupplier([a])).toEqual(a);
+  });
+
+  it('con varios proveedores y ninguno principal, no adivina', () => {
+    expect(chooseSupplier([a, b])).toBeNull();
+  });
+
+  it('sin proveedores activos, no hay a quién pedir', () => {
+    expect(chooseSupplier([])).toBeNull();
+  });
+});
+
+describe('PurchaseOrdersService.listSuggestions (HU-23)', () => {
+  function candidate(
+    productId: string,
+    name: string,
+    stock: number,
+    suppliers: CandidateSupplier[],
+  ): LowStockCandidate {
+    return {
+      productId,
+      productCode: productId.slice(0, 4),
+      productName: name,
+      stock,
+      minStock: 5,
+      maxStock: 20,
+      suppliers,
+    };
+  }
+
+  const central = (unitCost: string): CandidateSupplier => ({
+    supplierId: SUPPLIER_ID,
+    supplierName: 'Distribuidora Central',
+    unitCost,
+    isPreferred: true,
+  });
+
+  it('agrupa por proveedor, calcula cantidades y total estimado, y deja «Sin proveedor» al final', async () => {
+    const { repository, service } = setup();
+    repository.lowStockCandidates = [
+      candidate(NOT_SUPPLIED_ID, 'Azúcar 1 kg', 1, []),
+      candidate(COFFEE_ID, 'Café molido 500 g', 17, [central('1000.50')]),
+      candidate(RICE_ID, 'Arroz 1 kg', 2, [central('700.00')]),
+    ];
+
+    const groups = await service.listSuggestions();
+
+    expect(groups).toEqual([
+      {
+        supplierId: SUPPLIER_ID,
+        supplierName: 'Distribuidora Central',
+        estimatedTotal: '15601.50',
+        items: [
+          expect.objectContaining({
+            productId: COFFEE_ID,
+            suggestedQuantity: 3,
+            unitCost: '1000.50',
+          }),
+          expect.objectContaining({
+            productId: RICE_ID,
+            suggestedQuantity: 18,
+            unitCost: '700.00',
+          }),
+        ],
+      },
+      {
+        supplierId: null,
+        supplierName: null,
+        estimatedTotal: null,
+        items: [
+          expect.objectContaining({
+            productId: NOT_SUPPLIED_ID,
+            productName: 'Azúcar 1 kg',
+            stock: 1,
+            minStock: 5,
+            maxStock: 20,
+            suggestedQuantity: 19,
+            unitCost: null,
+          }),
+        ],
+      },
+    ]);
+  });
+
+  it('sin productos en su mínimo devuelve una lista vacía', async () => {
+    const { service } = setup();
+
+    await expect(service.listSuggestions()).resolves.toEqual([]);
   });
 });
 
