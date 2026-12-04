@@ -1,4 +1,5 @@
 import type { Product, ProductFormValues, ProductPayload } from '../../types/products';
+import { formatMoney } from './money';
 
 /**
  * Conversión y validación del formulario de producto.
@@ -151,4 +152,47 @@ export function describeMargin(price: string, cost: string): ProductMargin | nul
     profit: (profitCents / 100).toFixed(2),
     percent: ((profitCents / priceCents) * 100).toFixed(1),
   };
+}
+
+/**
+ * Qué va a pasar al guardar con otro proveedor principal (HU-02, HU-39), dicho
+ * junto al selector antes de confirmar. `null` si no hay cambio de principal
+ * (o es un alta).
+ *
+ * - Si el elegido ya vende el producto, el precio de compra pasa a lo que él cobra.
+ * - Si todavía no lo vende, se agrega con el precio de compra indicado.
+ * - En los dos casos el principal anterior queda como secundario, con su costo.
+ *
+ * @example
+ * describePrincipalChange({
+ *   mode: 'edit', savedSupplierId: 'A', chosenSupplierId: 'B', chosenCost: '950.00',
+ *   suppliers: [{ id: 'A', name: 'Distribuidora Central' }, { id: 'B', name: 'Comercial del Valle' }],
+ * });
+ * // "El precio de compra pasa a ₡950,00, lo que cobra Comercial del Valle.
+ * //  Distribuidora Central queda como proveedor secundario, con su costo."
+ */
+export function describePrincipalChange(change: {
+  mode: 'create' | 'edit';
+  savedSupplierId: string;
+  chosenSupplierId: string;
+  suppliers: { id: string; name: string }[];
+  chosenCost: string | undefined;
+}): string | null {
+  const { mode, savedSupplierId, chosenSupplierId, suppliers, chosenCost } = change;
+
+  if (mode === 'create' || chosenSupplierId === '' || chosenSupplierId === savedSupplierId) {
+    return null;
+  }
+
+  const nameOf = (id: string) => suppliers.find((supplier) => supplier.id === id)?.name ?? '';
+  const chosen = nameOf(chosenSupplierId);
+  const previous = nameOf(savedSupplierId);
+  const first =
+    chosenCost === undefined
+      ? `${chosen} todavía no vende este producto: se agrega con el precio de compra de la pestaña Precios.`
+      : `El precio de compra pasa a ${formatMoney(chosenCost)}, lo que cobra ${chosen}.`;
+
+  return previous === ''
+    ? first
+    : `${first} ${previous} queda como proveedor secundario, con su costo.`;
 }

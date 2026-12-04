@@ -149,11 +149,28 @@ export interface CreateProductPlan {
   initialMovement: InventoryMovementPlan | null;
 }
 
+/**
+ * Precio de compra al editar (HU-02, HU-39): el que queda en el producto y el
+ * que se escribe en la relación con el proveedor principal. Lo decide
+ * `planPrincipalCost` (services/principal-cost.ts).
+ */
+export interface PrincipalCostPlan {
+  /** Precio de compra que queda en el producto. */
+  productCost: MoneyString;
+  /**
+   * Costo que se escribe en la relación con el proveedor principal; `null` =
+   * no se toca (se conserva lo que ese proveedor cobra).
+   */
+  supplierCost: MoneyString | null;
+}
+
 /** Trabajo que el service encarga al repositorio al editar un producto. */
 export interface UpdateProductPlan {
   fields: ProductWritableFields;
   /** Ajuste de stock, o `null` si el stock no cambió. */
   stockMovement: InventoryMovementPlan | null;
+  /** Qué precio de compra se guarda y si se toca lo que cobra el principal. */
+  principalCost: PrincipalCostPlan;
 }
 
 /** Documentos de otros módulos que mencionan al producto: impiden borrarlo (HU-03). */

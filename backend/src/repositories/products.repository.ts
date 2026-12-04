@@ -255,6 +255,19 @@ export class ProductsRepository {
     });
   }
 
+  /**
+   * Lo que cobra un proveedor por el producto (HU-39), o `null` si todavía no
+   * lo vende. Solo del negocio de la sesión.
+   */
+  async findSupplierCost(productId: string, supplierId: string): Promise<string | null> {
+    const relation = await prisma.supplierProduct.findFirst({
+      where: { productId, supplierId, product: { businessId: this.businessId } },
+      select: { unitCost: true },
+    });
+
+    return relation === null ? null : relation.unitCost.toFixed(2);
+  }
+
   /** Categorías activas para el `<select>` del formulario. */
   async listActiveCategories(): Promise<ReferenceOption[]> {
     return prisma.category.findMany({
@@ -325,16 +338,17 @@ export class ProductsRepository {
    * Guarda los cambios del producto (HU-02).
    *
    * Mantiene las relaciones con los demás proveedores y garantiza que haya como
-   * mucho UN proveedor principal: primero libera a los otros, después marca el
-   * elegido (creándolo si el producto todavía no se compraba a él) y sincroniza
-   * su `unitCost` con el costo del producto. El ajuste de stock, si lo hay, entra
-   * en la misma transacción.
+   * mucho UN proveedor principal: primero libera a los otros (conservan su
+   * costo), después marca el elegido (creándolo, con el precio de compra, si el
+   * producto todavía no se compraba a él). Su `unitCost` solo cambia si el plan
+   * lo pide (`principalCost`, HU-39): guardar no pisa lo que cobra un proveedor.
+   * El ajuste de stock, si lo hay, entra en la misma transacción.
    *
    * No toca `SaleItem`: el precio y el costo de una venta ya registrada son una
    * foto del momento en que se vendió y no deben cambiar (HU-02).
    */
   async updateProduct(id: string, plan: UpdateProductPlan): Promise<ProductDto> {
-    const { fields, stockMovement } = plan;
+    const { fields, stockMovement, principalCost } = plan;
 
     await prisma.$transaction(async (tx) => {
       await tx.product.updateMany({
@@ -345,7 +359,7 @@ export class ProductsRepository {
           name: fields.name,
           categoryId: fields.categoryId,
           price: fields.price,
-          cost: fields.cost,
+          cost: principalCost.productCost,
           stock: fields.stock,
           ...(fields.perishable === undefined ? {} : { perishable: fields.perishable }),
           ...(fields.unit === undefined ? {} : { unit: fields.unit }),
@@ -365,10 +379,13 @@ export class ProductsRepository {
         create: {
           supplierId: fields.supplierId,
           productId: id,
-          unitCost: fields.cost,
+          unitCost: principalCost.productCost,
           isPreferred: true,
         },
-        update: { unitCost: fields.cost, isPreferred: true },
+        update: {
+          isPreferred: true,
+          ...(principalCost.supplierCost === null ? {} : { unitCost: principalCost.supplierCost }),
+        },
       });
 
       if (stockMovement !== null) {
