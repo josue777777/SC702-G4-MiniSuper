@@ -73,28 +73,31 @@ export function OrdersSection() {
   return (
     <>
       <div className="toolbar">
-        <button
-          type="button"
-          className="button"
-          disabled={busy || formVisible || suggestOpen || phase !== 'ready'}
-          onClick={() => {
-            closeOrder();
-            setSuggestOpen(true);
-          }}
-        >
-          ✨ Sugerir pedido
-        </button>
-        <button
-          type="button"
-          className="button button--primary"
-          disabled={busy || formVisible || suggestOpen || phase !== 'ready'}
-          onClick={() => {
-            closeOrder();
-            setFormOpen(true);
-          }}
-        >
-          + Nuevo pedido
-        </button>
+        {/* Las dos acciones van juntas (PANTALLAS.md, regla 5): nunca queda una suelta. */}
+        <div className="toolbar__actions">
+          <button
+            type="button"
+            className="button"
+            disabled={busy || formVisible || suggestOpen || phase !== 'ready'}
+            onClick={() => {
+              closeOrder();
+              setSuggestOpen(true);
+            }}
+          >
+            ✨ Sugerir pedido
+          </button>
+          <button
+            type="button"
+            className="button button--primary"
+            disabled={busy || formVisible || suggestOpen || phase !== 'ready'}
+            onClick={() => {
+              closeOrder();
+              setFormOpen(true);
+            }}
+          >
+            + Nuevo pedido
+          </button>
+        </div>
       </div>
 
       {/*
