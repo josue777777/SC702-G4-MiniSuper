@@ -275,6 +275,13 @@ Se ven las 3 primeras; el resto, en «Ver todo (N)».
 Ejemplo: 1 vencido, el café en 0 y una factura sin cargar → se ven esas tres; si
 además algo vence en 5 días, aparece «Ver todo (4)».
 
+**El panel no guarda nada.** «Revisar y cargar» de una factura sin cargar lleva a su
+verificación en Movimientos (`/movimientos?pedido=…&entrega=…&desde=panel`, armada por
+`loadReceiptsPath`): ahí se ve el pedido, la factura y lo que entra, y recién con «Sí,
+cargar al inventario» sube el stock; «Cancelar» vuelve al panel. Con varias facturas,
+«Elegir y cargar» abre «Carga de pedido» (`?carga=1`) para elegir cuál. Antes el botón
+cargaba directo, y un clic por error subía el stock sin que nadie lo revisara.
+
 ## 5. Dónde buscar cuando algo falla
 
 | Síntoma | Dónde mirar |

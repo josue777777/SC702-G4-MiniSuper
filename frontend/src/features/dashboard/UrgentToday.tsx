@@ -3,18 +3,11 @@ import { Link } from 'react-router-dom';
 import { Modal } from '../../components/Modal';
 import { ExpirationAlertsCard } from '../inventory/ExpirationAlertsCard';
 import { LowStockAlertsCard } from '../inventory/LowStockAlertsCard';
-import {
-  SEVERITY_LABELS,
-  VISIBLE_URGENCIES,
-  type PendingReceipt,
-  type Urgency,
-} from './dashboard-urgencies';
+import { SEVERITY_LABELS, VISIBLE_URGENCIES, type Urgency } from './dashboard-urgencies';
 
 interface UrgentTodayProps {
   /** `null` mientras carga la primera vez. */
   urgencies: Urgency[] | null;
-  /** Acción instantánea: carga las facturas; devuelve el error o `null`. */
-  onLoadReceipts: (receipts: PendingReceipt[]) => Promise<string | null>;
 }
 
 const BADGES: Record<Urgency['severity'], string> = {
@@ -25,32 +18,17 @@ const BADGES: Record<Urgency['severity'], string> = {
 
 /**
  * «Lo urgente hoy»: solo las tres urgencias más graves, cada una con su acción
- * a la mano (ver la lista en una ventana, o cargar una factura sin salir del
- * panel). Lo demás queda tras «Ver todo». Cuando no hay nada pendiente, lo dice
+ * a la mano (ver la lista en una ventana, o ir a donde se resuelve). Nada se
+ * guarda desde el panel: «Revisar y cargar» lleva a la verificación de la
+ * factura en Movimientos, para que un clic por error no suba el stock. Lo
+ * demás queda tras «Ver todo». Cuando no hay nada pendiente, lo dice
  * con un mensaje claro: el panel nunca se queda en blanco.
  *
  * Las alertas de stock bajo (HU-08) y de vencimientos (HU-09) siguen en el
  * panel: son urgencias, con los nombres de los productos y su lista completa.
  */
-export function UrgentToday({ urgencies, onLoadReceipts }: UrgentTodayProps) {
+export function UrgentToday({ urgencies }: UrgentTodayProps) {
   const [open, setOpen] = useState<'all' | 'low-stock' | 'expirations' | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function act(urgency: Urgency): Promise<void> {
-    const action = urgency.action;
-
-    if (action.kind === 'low-stock' || action.kind === 'expirations') {
-      setOpen(action.kind);
-      return;
-    }
-
-    if (action.kind === 'load-receipts') {
-      setBusy(urgency.id);
-      setError(await onLoadReceipts(action.receipts));
-      setBusy(null);
-    }
-  }
 
   function card(urgency: Urgency) {
     const action = urgency.action;
@@ -72,13 +50,8 @@ export function UrgentToday({ urgencies, onLoadReceipts }: UrgentTodayProps) {
               {action.label}
             </Link>
           ) : (
-            <button
-              type="button"
-              className={action.kind === 'load-receipts' ? 'button button--primary' : 'button'}
-              disabled={busy !== null}
-              onClick={() => void act(urgency)}
-            >
-              {busy === urgency.id ? 'Cargando…' : action.label}
+            <button type="button" className="button" onClick={() => setOpen(action.kind)}>
+              {action.label}
             </button>
           )}
         </div>
@@ -99,12 +72,6 @@ export function UrgentToday({ urgencies, onLoadReceipts }: UrgentTodayProps) {
           </button>
         ) : null}
       </header>
-
-      {error === null ? null : (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
 
       {urgencies === null ? (
         <p className="card muted" role="status">
