@@ -105,3 +105,36 @@ test('«Editar»: los productos se agregan buscando, van de 4 en 4 y se quitan',
   await expect(form).toHaveCount(0);
   expect(await linkedCodes()).not.toContain('MAN-01');
 });
+
+test('«Editar» guarda aunque el proveedor tenga un producto que luego se desactivó', async ({
+  page,
+}) => {
+  // Antes, cualquier cambio a este proveedor respondía «Algún producto indicado no
+  // existe o está inactivo», porque el formulario reenvía los que ya tenía.
+  await withDb((client) =>
+    client.query(`UPDATE "Product" SET "isActive" = false WHERE code = 'P-06'`),
+  );
+  await openSuppliers(page);
+  await page
+    .getByRole('row', { name: /Distribuidora Central/ })
+    .getByRole('button', { name: 'Editar' })
+    .click();
+
+  const form = page.getByRole('dialog', { name: 'Editar proveedor' });
+  await form.getByLabel('Buscar entre los productos del proveedor').fill('sal');
+  const row = form.getByRole('table', { name: 'Productos que suministra' }).locator('tbody tr');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Sal 1 kg');
+  await expect(row).toContainText('Inactivo');
+
+  // Agregar otro producto (activo) y guardar: el desactivado se conserva.
+  await form.getByLabel('Agregar producto que suministra').fill('mantequilla');
+  await form
+    .getByRole('list', { name: 'Productos encontrados' })
+    .getByRole('button', { name: /MAN-01/ })
+    .click();
+  await form.getByLabel('Teléfono').fill('2222-1111');
+  await form.getByRole('button', { name: 'Guardar' }).click();
+  await expect(form).toHaveCount(0);
+  expect(await linkedCodes()).toEqual(['MAN-01', 'P-01', 'P-02', 'P-03', 'P-04', 'P-05', 'P-06']);
+});

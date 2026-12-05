@@ -51,6 +51,9 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   («Agregar producto que suministra», sin lista desplegable del catálogo), se ven de 4 en 4
   con buscador y se quitan con «Quitar» (los de proveedor principal se cambian en
   Inventario). «N productos» de la tabla abre solo esa lista, también de 4 en 4.
+  Un producto que se desactivó después de asociarlo se ve con «Inactivo» y se conserva con
+  su costo al guardar (`assertProductsAreUsable` solo exige activos a los productos nuevos);
+  agregar uno desactivado que el proveedor no tenía responde 400.
 - **«N productos» en el historial**: abre solo la lista de productos del pedido (lo pedido y
   lo recibido), de 4 en 4 (`OrderProductsModal.tsx`). El pedido completo es «Ver pedido».
 - **Sugerencia de pedido** (HU-23): «✨ Sugerir pedido», junto a «+ Nuevo pedido», abre una
@@ -371,6 +374,7 @@ por separado). Se toma dentro de la misma transacción: atómico y sin huecos.
 | --- | --- |
 | «Hay productos que este proveedor no suministra» | El producto no está asociado al proveedor: pestaña Proveedores › Editar |
 | El costo del pedido no es el esperado | `SupplierProduct.unitCost` del proveedor (no el costo del producto) |
+| «Algún producto agregado no existe o está desactivado» | Se intentó agregar un producto desactivado: actívelo en Inventario o elija otro. Los que el proveedor ya tenía no dan este error |
 | «No se puede quitar … es su proveedor principal» | `suppliers.service.ts`: primero cambie el proveedor principal en Inventario |
 | El PDF imprime toda la pantalla | `PurchaseOrderDetail.tsx` (`printing-report`) y los estilos `@media print` |
 | Un número de pedido se repite | `repositories/document-sequence.ts` |

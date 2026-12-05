@@ -16,6 +16,7 @@ import {
 
 interface SupplierFormProps {
   mode: 'create' | 'edit';
+  /** Todo el catálogo (activos e inactivos); solo los activos se pueden agregar. */
   products: Product[];
   initialValues: SupplierFormValues;
   /** Productos de los que este proveedor es el principal: no se pueden quitar aquí. */
@@ -155,6 +156,10 @@ export function SupplierForm({
             Los marcados como «Proveedor principal» no se quitan aquí: el producto se quedaría sin
             proveedor. Primero elija otro principal en Inventario (Modificar → General).
           </li>
+          <li>
+            Un producto marcado «Inactivo» se desactivó después de asociarlo: se conserva con su
+            costo y puede quitarlo, pero no se puede agregar de nuevo mientras siga desactivado.
+          </li>
         </ul>
       }
     >
@@ -226,7 +231,20 @@ export function SupplierForm({
                       return (
                         <tr key={row.productId}>
                           <td className="table__code">{product?.code ?? '—'}</td>
-                          <td>{name}</td>
+                          <td>
+                            {name}
+                            {product?.isActive === false ? (
+                              <>
+                                {' '}
+                                <span
+                                  className="badge badge--muted"
+                                  title="Se conserva con su costo; ya no se puede agregar a otros proveedores"
+                                >
+                                  Inactivo
+                                </span>
+                              </>
+                            ) : null}
+                          </td>
                           <td className="table__number">
                             <input
                               type="number"

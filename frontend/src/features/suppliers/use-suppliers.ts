@@ -9,7 +9,11 @@ import type { Notice } from '../products/use-products';
 interface SuppliersState {
   phase: 'loading' | 'ready' | 'failed';
   suppliers: Supplier[];
-  /** Productos activos que se pueden asociar a un proveedor. */
+  /**
+   * Todo el catálogo, también los desactivados: así un producto que el
+   * proveedor ya tenía y luego se desactivó se ve con su nombre y «Inactivo».
+   * El formulario solo ofrece AGREGAR los activos.
+   */
   products: Product[];
   message?: string;
 }
@@ -40,7 +44,7 @@ export function useSuppliers() {
       setState({
         phase: 'ready',
         suppliers,
-        products: products.filter((product) => product.isActive),
+        products,
       });
     } catch (error) {
       setState({ phase: 'failed', suppliers: [], products: [], message: describeError(error) });

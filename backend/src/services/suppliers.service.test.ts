@@ -128,6 +128,65 @@ describe('SuppliersService.updateSupplier', () => {
     expect(updated.products.map((product) => product.productId)).toEqual([COFFEE_ID]);
   });
 
+  it('guarda aunque el proveedor ya tenga un producto que luego se desactivó (lo conserva)', async () => {
+    const repository = new FakeSuppliersRepository([
+      buildSupplier({
+        products: [
+          {
+            productId: COFFEE_ID,
+            productCode: 'P001',
+            productName: 'Café molido 500 g',
+            unitCost: '1000.00',
+            isPreferred: true,
+          },
+          {
+            productId: INACTIVE_PRODUCT_ID,
+            productCode: 'P009',
+            productName: 'Producto descontinuado',
+            unitCost: '300.00',
+            isPreferred: false,
+          },
+        ],
+      }),
+    ]);
+    const service = new SuppliersService(repository);
+
+    // Se agrega un producto activo y el desactivado sigue en la lista.
+    const updated = await service.updateSupplier(
+      SUPPLIER_A_ID,
+      input({
+        name: 'Distribuidora Central',
+        products: [
+          { productId: COFFEE_ID, unitCost: '1000.00' },
+          { productId: INACTIVE_PRODUCT_ID, unitCost: '300.00' },
+          { productId: RICE_ID, unitCost: '700.00' },
+        ],
+      }),
+    );
+
+    expect(updated.products.map((product) => product.productId).sort()).toEqual(
+      [COFFEE_ID, INACTIVE_PRODUCT_ID, RICE_ID].sort(),
+    );
+  });
+
+  it('no deja AGREGAR a un proveedor un producto desactivado que no tenía (400)', async () => {
+    const { repository, service } = setup();
+
+    await expect(
+      service.updateSupplier(
+        SUPPLIER_A_ID,
+        input({
+          name: 'Distribuidora Central',
+          products: [
+            { productId: COFFEE_ID, unitCost: '1000.00' },
+            { productId: INACTIVE_PRODUCT_ID, unitCost: '1.00' },
+          ],
+        }),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(repository.updated).toEqual([]);
+  });
+
   it('responde 404 si el proveedor no existe y 409 si el nombre lo usa otro', async () => {
     const { service } = setup();
     await service.createSupplier(input({ name: 'Otro Proveedor' }));
