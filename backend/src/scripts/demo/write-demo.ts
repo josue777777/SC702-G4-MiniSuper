@@ -48,6 +48,8 @@ export async function removeDemo(prisma: PrismaClient): Promise<boolean> {
   await prisma.$transaction(
     [
       prisma.creditPayment.deleteMany({ where: { customer: business } }),
+      // Abonos registrados al probar el demo (HU-19): apuntan al cliente, van antes.
+      prisma.creditPaymentOperation.deleteMany({ where: business }),
       prisma.saleAdjustmentItem.deleteMany({ where: { adjustment: { sale: business } } }),
       prisma.saleAdjustment.deleteMany({ where: { sale: business } }),
       prisma.inventoryMovement.deleteMany({ where: { product: business } }),

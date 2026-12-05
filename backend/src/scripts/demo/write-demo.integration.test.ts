@@ -68,6 +68,33 @@ describe.skipIf(!databaseName.endsWith('_test'))(
       );
     });
 
+    it('se puede rehacer aunque en el demo ya se hayan registrado abonos (HU-19)', async () => {
+      // Quien prueba el demo registra un abono: queda una operación ligada al cliente.
+      const customer = await prisma.customer.findFirstOrThrow({
+        where: { businessId: DEMO_BUSINESS_ID },
+      });
+
+      await prisma.creditPaymentOperation.create({
+        data: {
+          businessId: DEMO_BUSINESS_ID,
+          customerId: customer.id,
+          idempotencyKey: 'abono-de-prueba-demo',
+          fingerprint: 'huella',
+          totalAmount: '100.00',
+          paymentDate: new Date(),
+          payments: {
+            create: { customerId: customer.id, amount: '100.00', paymentDate: new Date() },
+          },
+        },
+      });
+
+      await writeDemo(prisma, plan, 'hash-de-prueba');
+
+      expect(
+        await prisma.creditPaymentOperation.count({ where: { businessId: DEMO_BUSINESS_ID } }),
+      ).toBe(0);
+    });
+
     it('se puede correr otra vez: rehace el demo sin duplicar nada', async () => {
       await writeDemo(prisma, plan, 'hash-de-prueba');
 
