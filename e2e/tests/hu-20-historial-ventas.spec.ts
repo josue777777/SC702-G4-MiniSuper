@@ -120,7 +120,12 @@ test('ventas reales, detalle, comprobante y ajustes actualizan el total sin perd
   await expect(detail.getByRole('table')).toContainText('Café molido 500 g');
   await expect(detail.getByRole('table')).toContainText('Arroz 1 kg');
   await expect(detail).toContainText(/3\s?900,00/);
-  await expect(detail).toContainText(/Vuelto original:.*1\s?100,00/);
+  // El resumen va como panel de cifras: total, estado, pago, recibido y vuelto.
+  const summary = detail.getByLabel('Resumen de la venta');
+  await expect(summary).toContainText(/Total.*3\s?900,00/);
+  await expect(summary).toContainText('Completada');
+  await expect(summary).toContainText(/Pago.*Efectivo/);
+  await expect(summary).toContainText(/Vuelto.*1\s?100,00/);
   await saveEvidence(page, 'HU-20', 'HU-20-detalle-venta.png');
   // El comprobante se abre desde «Ver venta» (la fila no lo repite).
   await expect(history.getByRole('button', { name: /Ver comprobante de la venta/ })).toHaveCount(0);
