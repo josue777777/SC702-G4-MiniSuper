@@ -111,6 +111,7 @@ describe('SuppliersService.updateSupplier', () => {
             productName: 'Arroz 1 kg',
             unitCost: '700.00',
             isPreferred: false,
+            addedAt: '2026-11-01T12:00:00.000Z',
           },
         ],
       }),
@@ -138,6 +139,7 @@ describe('SuppliersService.updateSupplier', () => {
             productName: 'Café molido 500 g',
             unitCost: '1000.00',
             isPreferred: true,
+            addedAt: '2026-11-01T12:00:00.000Z',
           },
           {
             productId: INACTIVE_PRODUCT_ID,
@@ -145,6 +147,7 @@ describe('SuppliersService.updateSupplier', () => {
             productName: 'Producto descontinuado',
             unitCost: '300.00',
             isPreferred: false,
+            addedAt: '2026-11-01T12:00:00.000Z',
           },
         ],
       }),

@@ -85,6 +85,7 @@ test('«Editar»: los productos se agregan buscando, van de 4 en 4 y se quitan',
     .getByRole('button', { name: /MAN-01/ })
     .click();
   await expect(rows.first()).toContainText('Mantequilla 250 g');
+  await expect(rows.first()).toContainText('Nuevo');
   await expect(form.getByLabel('Costo de Mantequilla 250 g')).toHaveValue('1200.00');
   await form.getByLabel('Costo de Mantequilla 250 g').fill('1150');
   await saveEvidence(page, 'HU-21', 'editar-proveedor-productos.png');
@@ -99,6 +100,9 @@ test('«Editar»: los productos se agregan buscando, van de 4 en 4 y se quitan',
     .getByRole('row', { name: /Distribuidora Central/ })
     .getByRole('button', { name: 'Editar' })
     .click();
+  // Al volver a abrir, lo último que se agregó sale en la primera fila (ya sin «Nuevo»).
+  await expect(rows.first()).toContainText('Mantequilla 250 g');
+  await expect(rows.first()).not.toContainText('Nuevo');
   await form.getByLabel('Buscar entre los productos del proveedor').fill('mantequilla');
   await form.getByRole('button', { name: 'Quitar Mantequilla 250 g' }).click();
   await form.getByRole('button', { name: 'Guardar' }).click();

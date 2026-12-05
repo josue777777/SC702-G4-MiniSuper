@@ -51,6 +51,9 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   («Agregar producto que suministra», sin lista desplegable del catálogo), se ven de 4 en 4
   con buscador y se quitan con «Quitar» (los de proveedor principal se cambian en
   Inventario). «N productos» de la tabla abre solo esa lista, también de 4 en 4.
+  El producto que se agrega queda en la primera fila con la marca «Nuevo» hasta guardar; al
+  volver a abrir, los asociados más recientes salen primero (`addedAt` de
+  `SupplierProductDto`, que ordena `toSupplierFormValues`; el resto de la API sigue por nombre).
   Un producto que se desactivó después de asociarlo se ve con «Inactivo» y se conserva con
   su costo al guardar (`assertProductsAreUsable` solo exige activos a los productos nuevos);
   agregar uno desactivado que el proveedor no tenía responde 400.

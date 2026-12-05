@@ -82,6 +82,8 @@ export function SupplierForm({
     MODAL_PAGE_SIZE,
   );
   const chosenIds = new Set(values.products.map((row) => row.productId));
+  // Lo que ya estaba guardado al abrir: lo demás se marca «Nuevo» hasta guardar.
+  const savedIds = new Set(initialValues.products.map((row) => row.productId));
   const addable = products.filter((product) => product.isActive && !chosenIds.has(product.id));
 
   type TextField = Exclude<keyof SupplierFormValues, 'products'>;
@@ -155,6 +157,10 @@ export function SupplierForm({
           <li>
             Los marcados como «Proveedor principal» no se quitan aquí: el producto se quedaría sin
             proveedor. Primero elija otro principal en Inventario (Modificar → General).
+          </li>
+          <li>
+            El producto que agrega queda en la primera fila, marcado «Nuevo», hasta que presione
+            «Guardar». Al volver a abrir el proveedor, los agregados más recientes salen primero.
           </li>
           <li>
             Un producto marcado «Inactivo» se desactivó después de asociarlo: se conserva con su
@@ -233,6 +239,17 @@ export function SupplierForm({
                           <td className="table__code">{product?.code ?? '—'}</td>
                           <td>
                             {name}
+                            {savedIds.has(row.productId) ? null : (
+                              <>
+                                {' '}
+                                <span
+                                  className="badge badge--ok"
+                                  title="Se guarda al presionar «Guardar»"
+                                >
+                                  Nuevo
+                                </span>
+                              </>
+                            )}
                             {product?.isActive === false ? (
                               <>
                                 {' '}

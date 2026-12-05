@@ -21,7 +21,15 @@ export const EMPTY_SUPPLIER_VALUES: SupplierFormValues = {
   products: [],
 };
 
-/** Precarga de la edición a partir de lo guardado. */
+/**
+ * Precarga de la edición a partir de lo guardado. Los productos van del más
+ * recién asociado al más antiguo (si empatan, en el orden alfabético en que
+ * llegan), así lo último que se agregó se ve en la primera fila.
+ *
+ * @example
+ * // El arroz se asoció hoy y el café el mes pasado: el arroz va primero.
+ * toSupplierFormValues(proveedor).products.map((row) => row.productId); // ['arroz', 'cafe']
+ */
 export function toSupplierFormValues(supplier: Supplier): SupplierFormValues {
   return {
     name: supplier.name,
@@ -30,10 +38,12 @@ export function toSupplierFormValues(supplier: Supplier): SupplierFormValues {
     email: supplier.email ?? '',
     address: supplier.address ?? '',
     notes: supplier.notes ?? '',
-    products: supplier.products.map((product) => ({
-      productId: product.productId,
-      unitCost: product.unitCost,
-    })),
+    products: [...supplier.products]
+      .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
+      .map((product) => ({
+        productId: product.productId,
+        unitCost: product.unitCost,
+      })),
   };
 }
 
