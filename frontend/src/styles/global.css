@@ -559,16 +559,6 @@ code {
   font-size: 0.82rem;
 }
 
-/* --- Pantallas en construcción ------------------------------------------- */
-.todo-list {
-  margin: 0;
-  padding-left: 20px;
-}
-
-.todo-list li {
-  margin-bottom: 6px;
-}
-
 /* --- Login ---------------------------------------------------------------- */
 .login {
   display: grid;
@@ -3682,12 +3672,6 @@ fieldset.filter-bar__field {
   border-radius: 4px;
   background: #fff;
   font-size: 0.82rem;
-}
-
-.filter-toggle--muted {
-  border-style: dashed;
-  color: var(--color-muted);
-  cursor: default;
 }
 
 @media (max-width: 640px) {

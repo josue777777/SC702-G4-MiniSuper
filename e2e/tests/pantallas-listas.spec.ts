@@ -310,3 +310,27 @@ test('Ayuda «?» en una ventana: va en su barra de título y Esc cierra la ayud
   await page.keyboard.press('Escape');
   await expect(settings).toHaveCount(0);
 });
+
+test('Ninguna pantalla muestra avisos de trabajo pendiente: las 40 historias están terminadas', async ({
+  page,
+}) => {
+  const screens = [
+    '/',
+    '/inventory',
+    '/movimientos',
+    '/sales',
+    '/customers',
+    '/orders',
+    '/orders?seccion=proveedores',
+    '/reports',
+    '/profile',
+  ];
+
+  for (const screen of screens) {
+    await page.goto(screen);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // Ni la tarjeta de tareas del equipo ni etiquetas de «próximamente».
+    await expect(page.getByText('Pendiente de implementar'), screen).toHaveCount(0);
+    await expect(page.getByText(/próximamente/i), screen).toHaveCount(0);
+  }
+});
