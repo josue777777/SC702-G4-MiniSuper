@@ -192,6 +192,8 @@ export class FakeInventoryRepository implements InventoryRepository {
           )
             .filter((lot) => lot.quantity > 0 && lot.expirationDate !== null)
             .map((lot) => ({
+              // El doble no guarda ids de lote: uno estable a partir del producto y el lote.
+              lotId: `${product.id}:${lot.lotNumber}:${lot.expirationDate ?? ''}`,
               productId: product.id,
               productCode: product.code,
               productName: product.name,

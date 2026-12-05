@@ -16,6 +16,11 @@ interface ExitModalProps {
   /** Guardado: el aviso para la pantalla (y se recargan ficha e historial). */
   onSaved: (message: string) => void;
   onClose: () => void;
+  /**
+   * Lote ya elegido al abrir (desde una alerta de vencimiento: «− Egreso»).
+   * Si ese lote ya venció, la cantidad se llena con todo lo que le queda.
+   */
+  initialLotId?: string;
 }
 
 /**
@@ -29,7 +34,7 @@ interface ExitModalProps {
  * el servidor responde y no cambia nada. Es una ventana, como todo formulario
  * del sistema (regla 1).
  */
-export function ExitModal({ product, version, onSaved, onClose }: ExitModalProps) {
+export function ExitModal({ product, version, onSaved, onClose, initialLotId }: ExitModalProps) {
   const [concept, setConcept] = useState<KardexExitConcept>('EXPIRED');
   const [document, setDocument] = useState('');
   const [lotId, setLotId] = useState('');
@@ -43,6 +48,25 @@ export function ExitModal({ product, version, onSaved, onClose }: ExitModalProps
     'No se pudieron cargar los lotes del producto.',
   );
   const available = lots.phase === 'ready' ? lots.value : [];
+  const [presetDone, setPresetDone] = useState(initialLotId === undefined);
+
+  // El lote que pidió la alerta se elige una sola vez, cuando llegan los lotes
+  // (si ya no tiene unidades no está en la lista y se elige a mano).
+  if (!presetDone && lots.phase === 'ready') {
+    setPresetDone(true);
+    const preset = available.find((candidate) => candidate.id === initialLotId);
+
+    if (preset !== undefined) {
+      setLotId(preset.id);
+
+      if (
+        preset.expirationDate !== null &&
+        preset.expirationDate.slice(0, 10) < todayInBusinessZone()
+      ) {
+        setQuantity(String(preset.quantity));
+      }
+    }
+  }
   const lot = available.find((candidate) => candidate.id === lotId);
   const units = parseUnits(quantity);
 

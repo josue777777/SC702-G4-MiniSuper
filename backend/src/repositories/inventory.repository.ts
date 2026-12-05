@@ -282,6 +282,7 @@ export class InventoryRepository {
       },
       orderBy: [{ expirationDate: 'asc' }, { createdAt: 'asc' }],
       select: {
+        id: true,
         lotNumber: true,
         quantity: true,
         expirationDate: true,
@@ -294,6 +295,7 @@ export class InventoryRepository {
         ? []
         : [
             {
+              lotId: lot.id,
               productId: lot.product.id,
               productCode: lot.product.code,
               productName: lot.product.name,

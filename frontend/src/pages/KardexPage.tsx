@@ -72,6 +72,10 @@ type Dialog = 'entry' | 'exit' | 'order' | 'receipt' | null;
  * principal se llega igual (`&desde=panel`, y «Cancelar» vuelve al panel) o,
  * con varias facturas sin cargar, con `?carga=1`: «Carga de pedido» abierta.
  *
+ * Desde una alerta de vencimiento («− Egreso» en el panel) se llega con
+ * `?productId=<id>&egreso=1&lote=<id>`: se abre el egreso de ese producto con
+ * el lote ya elegido. «Cancelar» vuelve al panel si se venía de allá.
+ *
  * Los permisos los vuelve a revisar el servidor: el ingreso y la carga de
  * pedido piden `purchasing`; el egreso, `inventory.write`.
  */
@@ -85,6 +89,9 @@ export function KardexPage() {
   const loadParam = params.get('carga') === '1';
   /** Se llegó desde el panel principal: «Cancelar» vuelve allá. */
   const fromPanel = params.get('desde') === 'panel';
+  /** Desde una alerta de vencimiento: el egreso abierto, con este lote elegido. */
+  const exitParam = params.get('egreso') === '1';
+  const lotParam = params.get('lote') ?? undefined;
   const navigate = useNavigate();
   const validId = isProductId(requested);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -116,7 +123,9 @@ export function KardexPage() {
           : 'receipt'
         : loadParam
           ? 'order'
-          : null;
+          : exitParam && can('inventory.write')
+            ? 'exit'
+            : null;
 
   const receiveToday = useCallback(
     (value: KardexAmounts) => setToday({ productId: requested, value }),
@@ -134,8 +143,17 @@ export function KardexPage() {
   function close(): void {
     setDialog(null);
 
-    if (orderParam !== null || loadParam) {
+    if (orderParam !== null || loadParam || exitParam) {
       setParams(requested === '' ? {} : { productId: requested });
+    }
+  }
+
+  /** Cerrar el egreso sin guardar: si se venía del panel, de vuelta allá. */
+  function cancelExit(): void {
+    if (exitParam && fromPanel) {
+      navigate('/');
+    } else {
+      close();
     }
   }
 
@@ -247,7 +265,13 @@ export function KardexPage() {
         <EntryModal product={ready} onSaved={saved} onClose={close} />
       ) : null}
       {ready !== null && open === 'exit' ? (
-        <ExitModal product={ready} version={version} onSaved={saved} onClose={close} />
+        <ExitModal
+          product={ready}
+          version={version}
+          onSaved={saved}
+          onClose={cancelExit}
+          {...(exitParam && lotParam !== undefined ? { initialLotId: lotParam } : {})}
+        />
       ) : null}
       {open === 'order' ? (
         <OrderLoadModal orderId={orderParam} onDone={saved} onClose={close} />
