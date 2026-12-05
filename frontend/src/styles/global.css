@@ -4157,10 +4157,11 @@ fieldset.filter-bar__field {
 }
 
 .help-tip__panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: -8px;
-  z-index: 40;
+  /* Flota encima de todo: nunca agranda ni desplaza la ventana o la pantalla.
+     HelpTip calcula top, left y el alto máximo (placeHelpTip). */
+  position: fixed;
+  z-index: 60;
+  overflow: auto;
   width: max-content;
   max-width: min(380px, calc(100vw - 32px));
   padding: 12px 14px;
@@ -4173,19 +4174,6 @@ fieldset.filter-bar__field {
   font-weight: 400;
   line-height: 1.45;
   text-align: left;
-  /* Al desplazarse para verse completo (HelpTip), deja aire con el borde. */
-  scroll-margin: 12px;
-}
-
-/* Franja invisible bajo el globo: dentro de una ventana con scroll, hace que
-   se pueda bajar 12 px más, para que el globo no quede pegado al borde. */
-.help-tip__panel::after {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 1px;
-  height: 12px;
-  content: '';
 }
 
 .help-tip__head {
@@ -4220,8 +4208,7 @@ fieldset.filter-bar__field {
   margin-bottom: 0;
 }
 
-/* En la barra oscura de una ventana (Modal): el «?» en claro y el globo con
-   su propio scroll, para que nunca quede cortado por el borde de la ventana. */
+/* En la barra oscura de una ventana (Modal): el «?» en claro. */
 .modal__header .help-tip__button {
   border-color: rgb(255 255 255 / 55%);
   background: transparent;
@@ -4233,11 +4220,6 @@ fieldset.filter-bar__field {
   border-color: #fff;
   background: #fff;
   color: var(--color-primary);
-}
-
-.modal__header .help-tip__panel {
-  max-height: min(420px, calc(100vh - 160px));
-  overflow: auto;
 }
 
 .help-tip__body .disclosure {
