@@ -530,7 +530,9 @@ Se usa `HU-01 — registrar producto` como ejemplo; el resto es idéntico.
 8. **Servicio HTTP del frontend.** `frontend/src/services/products.service.ts` usando
    `api-client.ts`, con los contratos en `frontend/src/types/`.
 9. **Feature y página.** Componentes en `frontend/src/features/products/`, y
-   `ProductsPage` deja de renderizar `PagePlaceholder` y compone la feature.
+   `ProductsPage` compone la feature. (Mientras una historia no estaba lista, su
+   pantalla mostraba un aviso «Pendiente de implementar»; con las 40 historias
+   terminadas, ese aviso se quitó del sistema.)
    (Más tarde el catálogo pasó a `features/products/ProductsSection.tsx`, que se
    muestra dentro de `InventoryPage`; `/products` redirige a `/inventory`.)
 10. **Pruebas.** Cuatro niveles:

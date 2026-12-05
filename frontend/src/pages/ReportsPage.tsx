@@ -25,11 +25,11 @@ const REPORTS_HELP = (
 
 type ReportTab = ReportKind | 'inventario';
 
-const COMMERCIAL_TABS: { id: ReportKind; label: string; stories: string }[] = [
-  { id: 'sales', label: 'Ventas', stories: 'HU-28' },
-  { id: 'profits', label: 'Ganancias', stories: 'HU-29' },
-  { id: 'top-products', label: 'Más vendidos', stories: 'HU-30' },
-  { id: 'customer-debts', label: 'Deudas de clientes', stories: 'HU-30' },
+const COMMERCIAL_TABS: { id: ReportKind; label: string }[] = [
+  { id: 'sales', label: 'Ventas' },
+  { id: 'profits', label: 'Ganancias' },
+  { id: 'top-products', label: 'Más vendidos' },
+  { id: 'customer-debts', label: 'Deudas de clientes' },
 ];
 
 /**
@@ -49,12 +49,12 @@ const COMMERCIAL_TABS: { id: ReportKind; label: string; stories: string }[] = [
 export function ReportsPage() {
   const { can } = useSession();
   const [params, setParams] = useSearchParams();
-  const tabs: { id: ReportTab; label: string; stories: string }[] = [
+  const tabs: { id: ReportTab; label: string }[] = [
     ...(can('reports.sales') ? COMMERCIAL_TABS : []),
     ...(can('reports.inventory')
       ? [
-          { id: 'inventario' as const, label: 'Inventario', stories: 'HU-25' },
-          { id: 'physical-counts' as const, label: 'Conteos', stories: 'HU-10' },
+          { id: 'inventario' as const, label: 'Inventario' },
+          { id: 'physical-counts' as const, label: 'Conteos' },
         ]
       : []),
   ];
@@ -80,7 +80,6 @@ export function ReportsPage() {
                 id={`report-tab-${tab.id}`}
                 aria-selected={active === tab.id}
                 aria-controls="report-panel"
-                title={tab.stories}
                 className={`tabs__tab${active === tab.id ? ' tabs__tab--active' : ''}`}
                 onClick={() => setParams(tab.id === tabs[0]?.id ? {} : { reporte: tab.id })}
               >
