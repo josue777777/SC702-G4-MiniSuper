@@ -37,14 +37,25 @@ compras por cliente). Volver al [índice de la guía](README.md).
     Antes de confirmar muestra la deuda, el nuevo saldo y a qué fiados se aplicará; si el
     pago supera la deuda lo advierte con la diferencia y no deja confirmar. Se apaga, con
     «Este cliente no tiene deuda.», si el cliente no debe nada. «Cancelar» vuelve a la lista.
-  - **Ver cuenta**: una ventana con la deuda, lo abonado y los fiados (los que se deben
-    primero; cada uno con lo abonado, lo pendiente y su estado: Pendiente, Pago parcial o
-    Saldado) y el historial de abonos, ambos de 4 en 4. Desde ahí también se registra el
-    abono, y «Cancelar» vuelve a la cuenta.
+  - **Ver cuenta**: una ventana con, arriba, el panel de cifras del sistema
+    (`.report-totals`): la deuda actual en grande con su estado («Con deuda» o
+    «Saldado») y, al lado, total abonado, fiados pendientes y teléfono. Debajo, los
+    fiados (los que se deben primero; columnas Fiado, Fecha, Monto —el vigente y, solo
+    si hubo devoluciones, «de ₡X original» debajo—, Abonado, Pendiente y Estado:
+    Pendiente, Pago parcial o Saldado) y el historial de abonos (Fecha del pago, Monto,
+    Fiados abonados —una etiqueta `#N · ₡X` por fiado; si son más de tres, «+N más»
+    despliega el resto en la misma fila— y Nota). Ambas tablas van de 4 en 4; la de
+    abonos tiene columnas de ancho fijo (`.table--fixed`) para que no se muevan al
+    cambiar de página. Desde ahí también se registra el abono, y «Cancelar» vuelve a la
+    cuenta.
   - **Ver historial** (HU-36): una ventana con todas las compras relacionadas al cliente,
     distinguiendo contado, fiados pendientes (incluidos los pagos parciales) y fiados
-    pagados. La tabla va de la compra más reciente a la más antigua, de 4 en 4 en el
-    servidor; los productos adicionales abren su ventana «+N más» y «Ver venta» abre el
+    pagados. Cada dato va en su columna, sin frases: Tipo (Contado con el medio de pago
+    debajo, o Fiado), Estado (el de la venta y, si es fiado, el del fiado, apilados),
+    Pendiente (lo que se debe, con «Abonado ₡X» debajo; «—» al contado) y Total. La
+    segunda línea pequeña de una celda usa la clase común `.cell-note` (la misma del
+    «de ₡X» del historial del día). La tabla va de la compra más reciente a la más
+    antigua, de 4 en 4 en el servidor; los productos adicionales abren su ventana «+N más» y «Ver venta» abre el
     detalle reutilizado del historial del día. Si no tiene compras, se indica
     «Este cliente no tiene compras registradas».
   Tras un abono el saldo se actualiza solo, sin recargar la página.

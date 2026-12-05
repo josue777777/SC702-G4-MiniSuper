@@ -202,6 +202,8 @@ test('muestra contado y fiados pagados o pendientes, paginados y en orden establ
   await expect(table.locator('tbody tr')).toHaveCount(2);
   const cashRow = table.locator('tbody tr').filter({ hasText: `#${cash.number}` });
   await expect(cashRow).toContainText('Contado');
+  // Al contado no hay nada pendiente.
+  await expect(cashRow.locator('td').nth(5)).toHaveText('—');
   await cashRow
     .getByRole('button', { name: `Ver los 2 productos de la venta ${cash.number}`, exact: true })
     .click();
@@ -222,6 +224,14 @@ test('muestra contado y fiados pagados o pendientes, paginados y en orden establ
   await expect(table.locator('tbody tr')).toHaveCount(2);
   await expect(table).toContainText('Pendiente');
   await expect(table).toContainText('Pago parcial');
+  // Cada dato en su columna: el estado de la venta y el del fiado apilados, y lo
+  // que se debe con lo abonado debajo (₡2 000 fiados, ₡500 abonados).
+  const partialCells = table
+    .locator('tbody tr')
+    .filter({ hasText: `#${partial.number}` })
+    .locator('td');
+  await expect(partialCells.nth(4).locator('.badge')).toHaveText(['Completada', 'Pago parcial']);
+  await expect(partialCells.nth(5)).toHaveText(/^₡1\s500,00Abonado ₡500,00$/);
   await dialog.getByLabel('Filtrar compras del cliente').selectOption('CREDIT_SETTLED');
   await expect(table.locator('tbody tr')).toHaveCount(1);
   await expect(table).toContainText('Pagado');
