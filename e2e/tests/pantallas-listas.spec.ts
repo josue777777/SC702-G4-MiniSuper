@@ -296,13 +296,23 @@ test('Ayuda «?» en una ventana: va en su barra de título y Esc cierra la ayud
   await expect(settings).toBeVisible();
   await expect(help).toBeFocused();
 
-  // Al pie de la ventana, el globo se desplaza hasta verse completo (no queda cortado).
+  // Al pie de la ventana, el globo se ve completo SIN mover ni agrandar la
+  // ventana: flota encima y, si abajo no cabe, se abre hacia arriba.
   const plan = settings.getByRole('button', { name: '¿Cómo se piden más usuarios?' });
+  const windowState = () =>
+    settings.evaluate((node) => ({
+      scrollTop: node.scrollTop,
+      scrollHeight: node.scrollHeight,
+      height: node.getBoundingClientRect().height,
+    }));
+  const before = await windowState();
 
   await plan.click();
-  await expect(page.getByRole('dialog', { name: '¿Cómo se piden más usuarios?' })).toBeInViewport({
-    ratio: 1,
-  });
+
+  const planBubble = page.getByRole('dialog', { name: '¿Cómo se piden más usuarios?' });
+
+  await expect(planBubble).toBeInViewport({ ratio: 1 });
+  expect(await windowState()).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(plan).toBeFocused();
 
