@@ -182,7 +182,9 @@ test('se abre después desde el historial y un cambio de precio no altera el tic
   await expect(receiptDialog(page)).toHaveCount(0);
   // El historial está en su propia pestaña, separado de la caja.
   await page.getByRole('tab', { name: 'Historial del día' }).click();
-  await page.getByRole('button', { name: /Ver comprobante de la venta/ }).click();
+  // Desde el historial, el comprobante está en «Ver venta».
+  await page.getByRole('button', { name: /Ver detalle de la venta/ }).click();
+  await page.getByRole('button', { name: 'Abrir comprobante' }).click();
 
   await expect(ticket(page)).toBeVisible();
   await expect(ticket(page)).toContainText(/1\s500,00/);

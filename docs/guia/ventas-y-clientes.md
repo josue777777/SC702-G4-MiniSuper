@@ -16,7 +16,16 @@ compras por cliente). Volver al [índice de la guía](README.md).
     debajo «de ₡X», el original);
   - en la celda de productos, el primero y «+N más», que abre solo esa lista en una
     ventana de 4 en 4 (`SaleProductsModal.tsx`): la fila no crece;
-  - por fila, «Ver venta» (el detalle completo) y «🧾 Comprobante» (HU-34);
+  - los totales del día en el panel de cifras de Reportes (`.report-totals` +
+    `.stat-tile`): «Total efectivo del día» grande y, al lado, «Total original»,
+    «Devoluciones y anulaciones» (`dayAdjustments`: original − efectivo) y «Ventas
+    registradas»; no dependen del filtro ni de la página;
+  - «Ver venta» (`SaleDetailModal.tsx`, también desde el historial del cliente): arriba el
+    resumen como panel de cifras (total grande, «de ₡X original» si hubo ajustes; estado,
+    pago, cliente, fecha y, en efectivo, recibido y vuelto), los productos en tabla y, solo
+    si los hay, las devoluciones y anulaciones en otra tabla;
+  - por fila, solo «Ver venta» (el detalle completo): ahí están «Abrir comprobante»
+    (HU-34) y «Anular o devolver», sin repetir botones en la fila;
   - páginas de 15 armadas en el servidor con `Pagination`; mientras llega otra página
     se ve la anterior atenuada.
 - **Devolver o anular** una venta (HU-35): desde «Ver venta» › «Anular o devolver»
