@@ -13,7 +13,9 @@ import { usePurchaseOrders } from './use-purchase-orders';
  * Pestaña «Pedidos» de la pantalla Pedidos: armar el pedido a un proveedor, su
  * PDF y el historial (HU-22, HU-24), la sugerencia de pedido (HU-23) y registrar
  * lo que llega (HU-38). Con `?pedido=<id>` en la dirección se abre «Ver pedido»
- * de ese pedido (así se vuelve desde Movimientos).
+ * de ese pedido (así se vuelve desde Movimientos). Con `?sugerir=<producto>`
+ * («Pedir» en la alerta de stock bajo del panel) se abre la sugerencia de
+ * pedido en el proveedor de ese producto.
  *
  * «Crear pedido» de la sugerencia abre el formulario ENCIMA de la sugerencia:
  * «Cancelar» en el formulario vuelve a ella con lo escrito, y al guardar se
@@ -52,6 +54,9 @@ export function OrdersSection() {
   const [productsOf, setProductsOf] = useState<PurchaseOrderSummary | null>(null);
   const [params, setParams] = useSearchParams();
   const orderParam = params.get('pedido');
+  const suggestParam = params.get('sugerir');
+  /** Producto que pidió la alerta de stock bajo: la sugerencia abre en su proveedor. */
+  const [focusProductId, setFocusProductId] = useState<string | null>(null);
 
   // Al volver de Movimientos (por ejemplo, «Cancelar» en la carga de un pedido),
   // `?pedido=<id>` reabre «Ver pedido» de ese pedido, de donde se venía.
@@ -62,11 +67,21 @@ export function OrdersSection() {
     }
   }, [orderParam, openOrder, setParams]);
 
+  // «Pedir» desde la alerta de stock bajo: la sugerencia abierta en ese producto.
+  useEffect(() => {
+    if (suggestParam !== null) {
+      setFocusProductId(suggestParam);
+      setSuggestOpen(true);
+      setParams({}, { replace: true });
+    }
+  }, [suggestParam, setParams]);
+
   async function handleSubmit(payload: PurchaseOrderPayload): Promise<void> {
     if (await createOrder(payload)) {
       setFormOpen(false);
       setPrefill(null);
       setSuggestOpen(false);
+      setFocusProductId(null);
     }
   }
 
@@ -121,7 +136,11 @@ export function OrdersSection() {
       {suggestOpen ? (
         <OrderSuggestionModal
           busy={busy}
-          onCancel={() => setSuggestOpen(false)}
+          focusProductId={focusProductId}
+          onCancel={() => {
+            setSuggestOpen(false);
+            setFocusProductId(null);
+          }}
           onCreateOrder={(supplierId, quantities) => setPrefill({ supplierId, quantities })}
         />
       ) : null}

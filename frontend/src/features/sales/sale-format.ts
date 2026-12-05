@@ -39,3 +39,17 @@ export function formatSaleTime(value: string): string {
     hourCycle: 'h23',
   });
 }
+
+/**
+ * Cuánto se descontó en el día por devoluciones y anulaciones: el total
+ * original menos el efectivo, en céntimos para no arrastrar errores de coma
+ * flotante. Nunca negativo.
+ *
+ * @example dayAdjustments('6900.00', '3900.00'); // '3000.00'
+ * @example dayAdjustments('1500.00', '1500.00'); // '0.00'
+ */
+export function dayAdjustments(originalTotal: string, total: string): string {
+  const cents = Math.round(Number(originalTotal) * 100) - Math.round(Number(total) * 100);
+
+  return (Math.max(0, cents) / 100).toFixed(2);
+}

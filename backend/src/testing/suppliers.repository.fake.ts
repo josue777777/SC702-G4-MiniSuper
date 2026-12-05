@@ -36,6 +36,7 @@ export function buildSupplier(overrides: Partial<SupplierDto> = {}): SupplierDto
         productName: 'Café molido 500 g',
         unitCost: '1000.00',
         isPreferred: true,
+        addedAt: '2026-11-01T12:00:00.000Z',
       },
     ],
     ...overrides,
@@ -73,6 +74,10 @@ export class FakeSuppliersRepository implements SuppliersRepository {
         isPreferred:
           previous?.products.find((item) => item.productId === product.productId)?.isPreferred ??
           false,
+        // Como la base: lo que ya estaba conserva su fecha; lo nuevo es de ahora.
+        addedAt:
+          previous?.products.find((item) => item.productId === product.productId)?.addedAt ??
+          new Date().toISOString(),
       })),
     };
   }

@@ -16,6 +16,7 @@ const supplierSelection = {
       productId: true,
       unitCost: true,
       isPreferred: true,
+      createdAt: true,
       product: { select: { code: true, name: true } },
     },
     orderBy: { product: { name: 'asc' } },
@@ -35,6 +36,7 @@ interface SupplierRow {
     productId: string;
     unitCost: { toFixed(digits: number): string };
     isPreferred: boolean;
+    createdAt: Date;
     product: { code: string; name: string };
   }[];
 }
@@ -55,6 +57,7 @@ function toSupplierDto(row: SupplierRow): SupplierDto {
       productName: item.product.name,
       unitCost: item.unitCost.toFixed(2),
       isPreferred: item.isPreferred,
+      addedAt: item.createdAt.toISOString(),
     })),
   };
 }

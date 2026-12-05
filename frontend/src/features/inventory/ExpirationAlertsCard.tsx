@@ -1,7 +1,10 @@
 import { ExpirationList } from './ExpirationList';
 import { useExpirationAlerts } from './use-expiration-alerts';
 
-/** Tarjeta del panel principal con los vencidos y próximos a vencer (HU-09). */
+/**
+ * Tarjeta del panel principal con los vencidos y próximos a vencer (HU-09).
+ * Cada lote lleva a su egreso en Movimientos; «Cancelar» allá vuelve al panel.
+ */
 export function ExpirationAlertsCard() {
   const { phase, alerts, message } = useExpirationAlerts();
 
@@ -17,5 +20,5 @@ export function ExpirationAlertsCard() {
     );
   }
 
-  return <ExpirationList alerts={alerts} title="Vencimientos" />;
+  return <ExpirationList alerts={alerts} title="Vencimientos" fromPanel />;
 }

@@ -64,7 +64,9 @@ inferior**. Un `controller` nunca llama a Prisma directamente; siempre pasa por 
   (`InventoryMovement`: ventas, recepciones, conteos y los ajustes de HU-02), y el Kardex
   (HU-31) los muestra con su saldo (`stockAfter`).
 * **Panel principal** (`/`): «Lo urgente hoy», como mucho tres urgencias (vencidos, stock
-  bajo, facturas sin cargar, pedidos por recibir) con su acción a la mano, y el resumen de
+  bajo, facturas sin cargar, pedidos por recibir) con su acción a la mano (en las listas de
+  vencidos y de stock bajo, cada producto lleva a resolverlo: «− Egreso» en Movimientos o
+  «Pedir» en la sugerencia de pedido, `features/inventory/alert-actions.ts`), y el resumen de
   ventas del día (HU-37). Se arma en el frontend con datos que ya expone la API
   (`features/dashboard/dashboard-urgencies.ts`) y se actualiza cada 15 s. El análisis
   (inventario valorizado, valor por categoría) está en Reportes. En todas las pantallas,
@@ -284,7 +286,7 @@ Convenciones de este módulo, decididas al implementarlo:
 | `GET` | `/api/inventory/products` | Mínimo de stock y fecha de vencimiento de los productos activos |
 | `PATCH` | `/api/inventory/products/:id/min-stock` | Definir el mínimo de stock; `0` = sin mínimo (HU-08) |
 | `PATCH` | `/api/inventory/products/:id/expiration-date` | Guardar o quitar (`null`) la fecha de vencimiento (HU-09) |
-| `GET` | `/api/inventory/expirations` | Vencidos y próximos a vencer, del más urgente al menos (HU-09) |
+| `GET` | `/api/inventory/expirations` | Vencidos y próximos a vencer, del más urgente al menos (HU-09); una fila por lote, con su `lotId` |
 
 Convenciones de este módulo, decididas al implementarlo:
 
@@ -530,7 +532,9 @@ Se usa `HU-01 — registrar producto` como ejemplo; el resto es idéntico.
 8. **Servicio HTTP del frontend.** `frontend/src/services/products.service.ts` usando
    `api-client.ts`, con los contratos en `frontend/src/types/`.
 9. **Feature y página.** Componentes en `frontend/src/features/products/`, y
-   `ProductsPage` deja de renderizar `PagePlaceholder` y compone la feature.
+   `ProductsPage` compone la feature. (Mientras una historia no estaba lista, su
+   pantalla mostraba un aviso «Pendiente de implementar»; con las 40 historias
+   terminadas, ese aviso se quitó del sistema.)
    (Más tarde el catálogo pasó a `features/products/ProductsSection.tsx`, que se
    muestra dentro de `InventoryPage`; `/products` redirige a `/inventory`.)
 10. **Pruebas.** Cuatro niveles:

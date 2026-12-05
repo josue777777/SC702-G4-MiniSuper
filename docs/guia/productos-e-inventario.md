@@ -77,6 +77,11 @@ Es el catálogo del negocio y el control de sus existencias:
 - **− Egreso** (permiso `inventory.write`): salida que no es venta — «Vencido /
   descartado», «Traslado» o «Devolución a proveedor» — del **lote elegido**, con su
   documento y un detalle. Nunca saca más de lo que tiene el lote.
+  Desde el panel, «Ver vencidos» / «Ver por vencer» tiene «− Egreso» en cada lote: llega a
+  `/movimientos?productId=<id>&egreso=1&lote=<id>&desde=panel` con el egreso abierto y ese
+  lote elegido (`alert-actions.ts`; el `lotId` viene en `GET /api/inventory/expirations`).
+  Si el lote ya venció, la cantidad se llena con todo lo que le queda; se revisa, se anota
+  el documento y se guarda. «Cancelar» vuelve al panel. Sin `inventory.write` no se ve.
 - **Unidad de medida y stock máximo** (Editar › Existencias): UD, KG, G, L, ML, M, CJ, PQ;
   el máximo (0 = sin máximo) hace que la ficha diga «Sobre el máximo».
 - **Lotes** (HU-38): cada entrada de mercadería guarda sus lotes con su fecha de

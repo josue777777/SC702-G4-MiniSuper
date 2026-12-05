@@ -1,13 +1,13 @@
 import { useSearchParams } from 'react-router-dom';
-import { PagePlaceholder } from '../components/PagePlaceholder';
+import { PageHeader } from '../components/PageHeader';
 import { OrdersSection } from '../features/purchase-orders/OrdersSection';
 import { SuppliersSection } from '../features/suppliers/SuppliersSection';
 
 type OrdersTab = 'pedidos' | 'proveedores';
 
-const TABS: { id: OrdersTab; label: string; stories: string }[] = [
-  { id: 'pedidos', label: 'Pedidos', stories: 'HU-22, HU-23, HU-24' },
-  { id: 'proveedores', label: 'Proveedores', stories: 'HU-21' },
+const TABS: { id: OrdersTab; label: string }[] = [
+  { id: 'pedidos', label: 'Pedidos' },
+  { id: 'proveedores', label: 'Proveedores' },
 ];
 
 /** La ayuda «?» de Pedidos (docs/PANTALLAS.md, regla 8). */
@@ -45,17 +45,11 @@ export function OrdersPage() {
   const active: OrdersTab = params.get('seccion') === 'proveedores' ? 'proveedores' : 'pedidos';
 
   return (
-    <PagePlaceholder
-      icon="truck"
-      title="Pedidos"
-      summary="Los pedidos a los proveedores y los proveedores a quienes se les compra."
-      stories="HU-38, HU-39"
-      tasks={[
-        'Al llegar la mercadería, registrar la entrada en Movimientos (con o sin pedido) y dejar el pedido como recibido, actualizando el stock y los lotes (HU-38).',
-        'Comparar el costo de un mismo producto entre sus proveedores (HU-39).',
-      ]}
-      help={ORDERS_HELP}
-    >
+    <>
+      <PageHeader icon="truck" title="Pedidos" help={ORDERS_HELP}>
+        Los pedidos a los proveedores y los proveedores a quienes se les compra.
+      </PageHeader>
+
       <div className="tabs" role="tablist" aria-label="Secciones de pedidos">
         {TABS.map((tab) => (
           <button
@@ -65,7 +59,6 @@ export function OrdersPage() {
             id={`orders-tab-${tab.id}`}
             aria-selected={active === tab.id}
             aria-controls={`orders-panel-${tab.id}`}
-            title={tab.stories}
             className={active === tab.id ? 'tabs__tab tabs__tab--active' : 'tabs__tab'}
             onClick={() => setParams(tab.id === 'pedidos' ? {} : { seccion: tab.id })}
           >
@@ -82,6 +75,6 @@ export function OrdersPage() {
       >
         {active === 'pedidos' ? <OrdersSection /> : <SuppliersSection />}
       </div>
-    </PagePlaceholder>
+    </>
   );
 }

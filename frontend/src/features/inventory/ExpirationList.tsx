@@ -1,6 +1,9 @@
 import { Pagination } from '../../components/Pagination';
 import { MODAL_PAGE_SIZE, usePagination } from '../../components/use-pagination';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useSession } from '../auth/session-context';
+import { exitPath } from './alert-actions';
 import type { ExpirationAlert } from '../../types/inventory';
 import { describeExpiration, formatDateOnly, formatDateTime } from './inventory-count';
 
@@ -14,6 +17,8 @@ interface ExpirationListProps {
    */
   showFilter?: boolean;
   title?: string;
+  /** Se ve en el panel principal: «Cancelar» en el egreso vuelve allá. */
+  fromPanel?: boolean;
 }
 
 /**
@@ -23,6 +28,10 @@ interface ExpirationListProps {
  * «Imprimir reporte» genera el reporte de HU-09 con el diálogo de impresión del
  * navegador (que también permite guardarlo como PDF), con el filtro elegido. El
  * reporte exportable general de inventario es otra historia (HU-27).
+ *
+ * Cada lote tiene «− Egreso» (con permiso `inventory.write`): abre Movimientos
+ * con ese producto y ese lote ya elegidos para sacarlo (`alert-actions.ts`).
+ * No sale en el reporte impreso.
  */
 const FILTER_LABELS: Record<Filter, string> = {
   ALL: 'Vencidos y próximos a vencer',
@@ -43,7 +52,10 @@ export function ExpirationList({
   alerts,
   showFilter = false,
   title = 'Vencidos y por vencer',
+  fromPanel = false,
 }: ExpirationListProps) {
+  const { can } = useSession();
+  const canExit = can('inventory.write');
   const [filter, setFilter] = useState<Filter>('ALL');
   const visible = filter === 'ALL' ? alerts : alerts.filter((alert) => alert.status === filter);
   // Se abre en una ventana desde el inicio: de 4 en 4 (regla 2).
@@ -111,6 +123,7 @@ export function ExpirationList({
                 <th className="table__number">Unidades del lote</th>
                 <th>Vence</th>
                 <th>Estado</th>
+                {canExit ? <th className="no-print" aria-label="Acciones" /> : null}
               </tr>
             </thead>
             <tbody>
@@ -131,6 +144,17 @@ export function ExpirationList({
                       {describeExpiration(alert.daysLeft)}
                     </span>
                   </td>
+                  {canExit ? (
+                    <td className="table__number no-print">
+                      <Link
+                        className="button"
+                        to={exitPath(alert, fromPanel)}
+                        aria-label={`Egreso de ${alert.productName}, lote ${alert.lotNumber}`}
+                      >
+                        − Egreso
+                      </Link>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

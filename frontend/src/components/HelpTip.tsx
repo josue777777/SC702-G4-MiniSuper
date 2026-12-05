@@ -4,7 +4,16 @@
  * necesario; quien tiene la duda la resuelve con un clic, sin que el resto vea
  * párrafos que no pidió.
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { placeHelpTip, type HelpTipPlacement } from './help-tip-placement';
 
 interface HelpTipProps {
   /**
@@ -19,8 +28,9 @@ interface HelpTipProps {
 /**
  * El «?» y su globo. Se cierra con ✕, con Esc o tocando fuera, y el foco vuelve
  * al «?» para seguir con el teclado. Dentro de una ventana, Esc cierra la
- * ayuda y no la ventana. Si el globo no cabe a la vista, se desplaza hasta
- * que se lee completo. El contenido se dibuja solo mientras está
+ * ayuda y no la ventana. El globo flota encima de todo (`position: fixed`):
+ * nunca agranda ni desplaza la ventana o la pantalla; si abajo no cabe, se abre
+ * hacia arriba (`placeHelpTip`). El contenido se dibuja solo mientras está
  * abierto.
  *
  * Va AL LADO del título (dentro de `.title-with-help`), no dentro del `<h2>` o
@@ -41,12 +51,40 @@ export function HelpTip({ label, children }: HelpTipProps) {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  // Si el globo queda cortado (al pie de una ventana con scroll, o de la
-  // pantalla), se desplaza lo justo para que se lea completo.
+  const [placement, setPlacement] = useState<HelpTipPlacement | null>(null);
+
+  // Ubica el globo junto al «?» antes de pintarlo, y lo sigue si la ventana o
+  // la pantalla se desplazan o cambian de tamaño.
   useLayoutEffect(() => {
-    if (open) {
-      panel.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (!open) {
+      setPlacement(null);
+      return undefined;
     }
+
+    function place(): void {
+      const anchor = button.current?.getBoundingClientRect();
+      const box = panel.current;
+
+      if (anchor === undefined || box === null) {
+        return;
+      }
+
+      setPlacement(
+        placeHelpTip(
+          anchor,
+          { width: box.offsetWidth, height: box.scrollHeight },
+          { width: window.innerWidth, height: window.innerHeight },
+        ),
+      );
+    }
+
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -96,7 +134,14 @@ export function HelpTip({ label, children }: HelpTipProps) {
         ?
       </button>
       {open ? (
-        <div ref={panel} id={panelId} className="help-tip__panel" role="dialog" aria-label={label}>
+        <div
+          ref={panel}
+          id={panelId}
+          className="help-tip__panel"
+          role="dialog"
+          aria-label={label}
+          style={panelStyle(placement)}
+        >
           <div className="help-tip__head">
             <strong>{label}</strong>
             <button
@@ -116,4 +161,13 @@ export function HelpTip({ label, children }: HelpTipProps) {
       ) : null}
     </div>
   );
+}
+
+/** Mientras no se sabe dónde va, el globo se mide sin verse (sin parpadeo). */
+function panelStyle(placement: HelpTipPlacement | null): CSSProperties {
+  if (placement === null) {
+    return { top: 0, left: 0, visibility: 'hidden' };
+  }
+
+  return { top: placement.top, left: placement.left, maxHeight: placement.maxHeight };
 }

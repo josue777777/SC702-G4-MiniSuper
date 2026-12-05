@@ -275,9 +275,6 @@ export function InventoryStockReport({ initialCategoryId }: InventoryStockReport
                 />
                 Stock bajo
               </label>
-              <span className="filter-toggle filter-toggle--muted" title="Llega con HU-38">
-                Lotes: próximamente
-              </span>
             </div>
           </fieldset>
 

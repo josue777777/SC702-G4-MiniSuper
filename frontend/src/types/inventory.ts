@@ -63,6 +63,8 @@ export interface ExpirationAlert {
   productName: string;
   /** Stock total del producto. */
   stock: number;
+  /** Id del lote: «− Egreso» abre Movimientos con este lote elegido. */
+  lotId: string;
   /** Número del lote («SIN LOTE» para lo que entró sin lote). */
   lotNumber: string;
   /** Unidades que quedan de ese lote. */

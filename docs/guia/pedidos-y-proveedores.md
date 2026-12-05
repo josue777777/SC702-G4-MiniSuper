@@ -51,8 +51,18 @@ de HU-38, los lotes con vencimiento y la entrada desde Movimientos). Volver al
   («Agregar producto que suministra», sin lista desplegable del catálogo), se ven de 4 en 4
   con buscador y se quitan con «Quitar» (los de proveedor principal se cambian en
   Inventario). «N productos» de la tabla abre solo esa lista, también de 4 en 4.
+  El producto que se agrega queda en la primera fila con la marca «Nuevo» hasta guardar; al
+  volver a abrir, los asociados más recientes salen primero (`addedAt` de
+  `SupplierProductDto`, que ordena `toSupplierFormValues`; el resto de la API sigue por nombre).
+  Un producto que se desactivó después de asociarlo se ve con «Inactivo» y se conserva con
+  su costo al guardar (`assertProductsAreUsable` solo exige activos a los productos nuevos);
+  agregar uno desactivado que el proveedor no tenía responde 400.
 - **«N productos» en el historial**: abre solo la lista de productos del pedido (lo pedido y
   lo recibido), de 4 en 4 (`OrderProductsModal.tsx`). El pedido completo es «Ver pedido».
+- **«Pedir» desde el panel**: en «Stock bajo» (HU-08) cada producto tiene «Pedir» (permiso
+  `purchasing`), que llega a `/orders?sugerir=<id>` y abre esta misma sugerencia en el
+  proveedor de ese producto, con el producto buscado (`findSuggestedProduct`). De ahí, el
+  camino de siempre: «Crear pedido» abre el formulario lleno para revisarlo.
 - **Sugerencia de pedido** (HU-23): «✨ Sugerir pedido», junto a «+ Nuevo pedido», abre una
   ventana con los productos en su mínimo o por debajo (la misma regla de la alerta de stock
   bajo, HU-08), un proveedor a la vez: «IMPERIAL (3)» en el selector y «Sin proveedor» al
@@ -371,6 +381,7 @@ por separado). Se toma dentro de la misma transacción: atómico y sin huecos.
 | --- | --- |
 | «Hay productos que este proveedor no suministra» | El producto no está asociado al proveedor: pestaña Proveedores › Editar |
 | El costo del pedido no es el esperado | `SupplierProduct.unitCost` del proveedor (no el costo del producto) |
+| «Algún producto agregado no existe o está desactivado» | Se intentó agregar un producto desactivado: actívelo en Inventario o elija otro. Los que el proveedor ya tenía no dan este error |
 | «No se puede quitar … es su proveedor principal» | `suppliers.service.ts`: primero cambie el proveedor principal en Inventario |
 | El PDF imprime toda la pantalla | `PurchaseOrderDetail.tsx` (`printing-report`) y los estilos `@media print` |
 | Un número de pedido se repite | `repositories/document-sequence.ts` |

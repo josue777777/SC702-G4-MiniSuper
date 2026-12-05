@@ -48,3 +48,33 @@ export function initialSuggestionQuantities(groups: OrderSuggestionGroup[]): Qua
 export function groupLabel(group: Pick<OrderSuggestionGroup, 'supplierName' | 'items'>): string {
   return `${group.supplierName ?? 'Sin proveedor'} (${group.items.length})`;
 }
+
+/**
+ * El grupo (proveedor) donde está un producto sugerido, y su código para
+ * buscarlo: así «Pedir» en la alerta de stock bajo abre la sugerencia justo en
+ * ese producto. `null` si no se pidió ninguno o ya no está en su mínimo.
+ *
+ * @example
+ * findSuggestedProduct(
+ *   [{ supplierId: 'p1', items: [{ productId: 'arroz', productCode: 'GRA-002' }] }],
+ *   'arroz',
+ * ); // { group: { supplierId: 'p1', … }, productCode: 'GRA-002' }
+ * findSuggestedProduct(groups, null); // null
+ */
+export function findSuggestedProduct<
+  G extends { items: { productId: string; productCode: string }[] },
+>(groups: G[], productId: string | null): { group: G; productCode: string } | null {
+  if (productId === null) {
+    return null;
+  }
+
+  for (const group of groups) {
+    const item = group.items.find((candidate) => candidate.productId === productId);
+
+    if (item !== undefined) {
+      return { group, productCode: item.productCode };
+    }
+  }
+
+  return null;
+}

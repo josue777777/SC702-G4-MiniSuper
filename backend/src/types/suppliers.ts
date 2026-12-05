@@ -14,6 +14,12 @@ export interface SupplierProductDto {
   unitCost: MoneyString;
   /** `true` si este proveedor es el principal del producto (lo define HU-01/HU-02). */
   isPreferred: boolean;
+  /**
+   * Cuándo se asoció el producto a este proveedor (ISO 8601). El formulario
+   * de edición muestra primero los más recientes, así lo recién agregado se
+   * ve en la primera fila.
+   */
+  addedAt: string;
 }
 
 /** Proveedor tal como lo expone la API. */

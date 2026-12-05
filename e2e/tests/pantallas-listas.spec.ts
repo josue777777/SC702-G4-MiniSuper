@@ -296,17 +296,51 @@ test('Ayuda «?» en una ventana: va en su barra de título y Esc cierra la ayud
   await expect(settings).toBeVisible();
   await expect(help).toBeFocused();
 
-  // Al pie de la ventana, el globo se desplaza hasta verse completo (no queda cortado).
+  // Al pie de la ventana, el globo se ve completo SIN mover ni agrandar la
+  // ventana: flota encima y, si abajo no cabe, se abre hacia arriba.
   const plan = settings.getByRole('button', { name: '¿Cómo se piden más usuarios?' });
+  const windowState = () =>
+    settings.evaluate((node) => ({
+      scrollTop: node.scrollTop,
+      scrollHeight: node.scrollHeight,
+      height: node.getBoundingClientRect().height,
+    }));
+  const before = await windowState();
 
   await plan.click();
-  await expect(page.getByRole('dialog', { name: '¿Cómo se piden más usuarios?' })).toBeInViewport({
-    ratio: 1,
-  });
+
+  const planBubble = page.getByRole('dialog', { name: '¿Cómo se piden más usuarios?' });
+
+  await expect(planBubble).toBeInViewport({ ratio: 1 });
+  expect(await windowState()).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(plan).toBeFocused();
 
   // Un segundo Esc ya cierra la ventana, como siempre.
   await page.keyboard.press('Escape');
   await expect(settings).toHaveCount(0);
+});
+
+test('Ninguna pantalla muestra avisos de trabajo pendiente: las 40 historias están terminadas', async ({
+  page,
+}) => {
+  const screens = [
+    '/',
+    '/inventory',
+    '/movimientos',
+    '/sales',
+    '/customers',
+    '/orders',
+    '/orders?seccion=proveedores',
+    '/reports',
+    '/profile',
+  ];
+
+  for (const screen of screens) {
+    await page.goto(screen);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // Ni la tarjeta de tareas del equipo ni etiquetas de «próximamente».
+    await expect(page.getByText('Pendiente de implementar'), screen).toHaveCount(0);
+    await expect(page.getByText(/próximamente/i), screen).toHaveCount(0);
+  }
 });

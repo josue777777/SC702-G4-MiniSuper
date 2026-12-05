@@ -8,18 +8,28 @@ import type {
 import { HttpError } from '../utils/http-error.js';
 import type { SupplierInput } from '../validators/suppliers.validator.js';
 
-/** Lanza `400` si algún producto no existe o está inactivo. */
+/**
+ * Lanza `400` si algún producto NUEVO para el proveedor no existe o está
+ * desactivado. Los de `alreadyLinked` (los que ya tenía al editar) se
+ * conservan aunque se hayan desactivado después.
+ */
 async function assertProductsAreUsable(
   repository: SuppliersRepository,
   input: SupplierInput,
+  alreadyLinked: ReadonlySet<string> = new Set(),
 ): Promise<void> {
-  const requested = input.products.map((product) => product.productId);
+  // Un producto que el proveedor YA tenía y que después se desactivó se
+  // conserva con su costo: si se exigiera activo, ese proveedor no se podría
+  // editar nunca más. Solo los productos NUEVOS tienen que estar activos.
+  const requested = input.products
+    .map((product) => product.productId)
+    .filter((productId) => !alreadyLinked.has(productId));
   const found = new Set(await repository.findActiveProductIds(requested));
   const missing = requested.filter((productId) => !found.has(productId));
 
   if (missing.length > 0) {
-    throw HttpError.badRequest('Algún producto indicado no existe o está inactivo.', {
-      products: ['Algún producto indicado no existe o está inactivo.'],
+    throw HttpError.badRequest('Algún producto agregado no existe o está desactivado.', {
+      products: ['Algún producto agregado no existe o está desactivado.'],
     });
   }
 }
@@ -116,7 +126,11 @@ export class SuppliersService {
       );
     }
 
-    await assertProductsAreUsable(this.repository, input);
+    await assertProductsAreUsable(
+      this.repository,
+      input,
+      new Set(current.products.map((product) => product.productId)),
+    );
 
     return this.repository.update(id, input);
   }

@@ -260,10 +260,9 @@ pantalla.
 
 | Tipo de texto | Dónde va | Ejemplo |
 | --- | --- | --- |
-| Qué es esto y cómo se calcula | En el **«?»** junto al título (`HelpTip`): un globo que se abre a pedido y se cierra con ✕, Esc o tocando fuera. Empieza por la pregunta que responde y qué incluye, en 2 o 3 frases | Cada reporte («¿Qué muestra este reporte?»), «¿Qué incluye este total?» en el Historial de ventas |
+| Qué es esto y cómo se calcula | En el **«?»** junto al título (`HelpTip`): un globo que se abre a pedido y se cierra con ✕, Esc o tocando fuera. El globo flota encima de todo: nunca mueve ni agranda la pantalla o la ventana, y si abajo no cabe se abre hacia arriba (`help-tip-placement.ts`). Empieza por la pregunta que responde y qué incluye, en 2 o 3 frases | Cada reporte («¿Qué muestra este reporte?»), «¿Qué incluye este total?» en el Historial de ventas |
 | Detalle técnico o límites del sistema | Dentro de ese globo, en «Notas técnicas», y en el Excel; nunca abierto | «LIMITACIÓN (HU-19)…» |
 | Advertencia | Visible, pero **solo si aplica a lo que se está viendo**, y diciendo qué hacer | «2 productos sin costo registrado: … Registre su costo en Inventario.» |
-| Tareas del equipo («Pendiente de implementar») | Solo en desarrollo (`PendingWork`) | Clientes, Pedidos, Reportes |
 
 El «?» es **la única forma de pedir ayuda** en el sistema: no se usan párrafos
 de explicación abiertos ni desplegables «ⓘ …» sueltos. Bajo el título queda una
