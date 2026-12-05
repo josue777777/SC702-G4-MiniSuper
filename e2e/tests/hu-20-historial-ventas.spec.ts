@@ -122,6 +122,8 @@ test('ventas reales, detalle, comprobante y ajustes actualizan el total sin perd
   await expect(detail).toContainText(/3\s?900,00/);
   await expect(detail).toContainText(/Vuelto original:.*1\s?100,00/);
   await saveEvidence(page, 'HU-20', 'HU-20-detalle-venta.png');
+  // El comprobante se abre desde «Ver venta» (la fila no lo repite).
+  await expect(history.getByRole('button', { name: /Ver comprobante de la venta/ })).toHaveCount(0);
   await detail.getByRole('button', { name: 'Abrir comprobante' }).click();
   const receipt = page.getByRole('dialog', { name: 'Comprobante de venta' });
   await expect(receipt).toContainText(`Venta #${cash.number}`);
@@ -169,7 +171,10 @@ test('ventas reales, detalle, comprobante y ajustes actualizan el total sin perd
   await expect(table.locator('.badge--error')).toHaveText('Anulada');
   const totals = history.getByRole('status', { name: 'Totales del día' });
   await expect(totals).toContainText(/3\s?900,00/);
-  await expect(totals).toContainText(/Total original:.*6\s?900,00/);
+  await expect(totals).toContainText(/Total original.*6\s?900,00/);
+  // Lo devuelto y anulado se ve aparte: 6 900 − 3 900.
+  await expect(totals).toContainText(/Devoluciones y anulaciones.*3\s?000,00/);
+  await expect(totals).toContainText(/Ventas registradas\s*3$/);
   await history.scrollIntoViewIfNeeded();
   await saveEvidence(page, 'HU-20', 'HU-20-historial-ventas-dia.png');
   await totals.scrollIntoViewIfNeeded();

@@ -13,7 +13,7 @@ import { PAYMENT_LABELS } from './payment-labels';
 import { SaleAdjustmentModal } from './SaleAdjustmentModal';
 import { SaleDetailModal } from './SaleDetailModal';
 import { SaleProductsModal } from './SaleProductsModal';
-import { formatSaleTime, saleStatusLabel, STATUS_TONES } from './sale-format';
+import { dayAdjustments, formatSaleTime, saleStatusLabel, STATUS_TONES } from './sale-format';
 
 /** Venta de la página, tal como llega del historial. */
 type HistorySale = DailySalesHistory['sales'][number];
@@ -30,12 +30,14 @@ interface SalesHistoryProps {
  *
  * - Filtros arriba, en el mismo panel que Reportes (`FilterField`): se aplican
  *   solos (día y método de pago); a la derecha, el estado («Al día») y «↻ Actualizar».
- * - Los totales del día, independientes de la página y del método.
+ * - Los totales del día, independientes de la página y del método, en el mismo
+ *   panel de cifras de Reportes (`.report-totals` + `.stat-tile`): el total
+ *   efectivo grande y, al lado, el original, lo devuelto o anulado y cuántas ventas.
  * - Una fila por venta, en orden: N.º, hora, cliente, productos, pago, estado
  *   (insignia con su palabra) y total. En la celda de productos va el primero y,
  *   si hay más, «+N más», que abre SOLO esa lista en una ventana (regla 4: la
- *   fila no crece). El detalle completo, con «Anular o devolver», es «Ver venta»;
- *   el ticket, «Comprobante».
+ *   fila no crece). El detalle completo es «Ver venta»: ahí están «Abrir
+ *   comprobante» y «Anular o devolver» (una sola acción por fila, sin repetir).
  * - Páginas de 15 armadas en el servidor (`Pagination`, regla 2); mientras llega
  *   otra página o filtro se ve la anterior atenuada (no salta).
  */
@@ -163,23 +165,36 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
       ) : null}
       {data === undefined ? null : (
         <>
-          <div className="sales-history-totals" role="status" aria-label="Totales del día">
-            <div className="title-with-help">
-              <p>
-                Total efectivo vendido del día: <strong>{formatMoney(data.day.total)}</strong>
-              </p>
-              <HelpTip label="¿Qué incluye este total?">
-                <p>
-                  Descuenta devoluciones y anulaciones, e incluye fiados: no equivale a dinero
-                  cobrado.
-                </p>
-                <p>Abarca todo el día, sin depender del filtro ni de la página.</p>
-              </HelpTip>
+          <div className="report-totals" role="status" aria-label="Totales del día">
+            <div className="stat-tile stat-tile--primary">
+              <div className="title-with-help">
+                <span className="stat-tile__label">Total efectivo del día</span>
+                <HelpTip label="¿Qué incluye este total?">
+                  <p>
+                    Descuenta devoluciones y anulaciones, e incluye fiados: no equivale a dinero
+                    cobrado.
+                  </p>
+                  <p>Abarca todo el día, sin depender del filtro ni de la página.</p>
+                </HelpTip>
+              </div>
+              <strong className="stat-tile__value">{formatMoney(data.day.total)}</strong>
             </div>
-            <p>
-              Total original: {formatMoney(data.day.originalTotal)} · {data.day.saleCount} ventas
-              registradas
-            </p>
+            <div className="report-totals__secondary">
+              <div className="stat-tile stat-tile--secondary">
+                <span className="stat-tile__label">Total original</span>
+                <strong className="stat-tile__value">{formatMoney(data.day.originalTotal)}</strong>
+              </div>
+              <div className="stat-tile stat-tile--secondary">
+                <span className="stat-tile__label">Devoluciones y anulaciones</span>
+                <strong className="stat-tile__value">
+                  {formatMoney(dayAdjustments(data.day.originalTotal, data.day.total))}
+                </strong>
+              </div>
+              <div className="stat-tile stat-tile--secondary">
+                <span className="stat-tile__label">Ventas registradas</span>
+                <strong className="stat-tile__value">{data.day.saleCount}</strong>
+              </div>
+            </div>
           </div>
           {data.sales.length === 0 ? (
             <p className="muted">
@@ -255,14 +270,6 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
                               onClick={() => setDetailSaleId(sale.id)}
                             >
                               Ver venta
-                            </button>
-                            <button
-                              type="button"
-                              className="button"
-                              aria-label={`Ver comprobante de la venta ${sale.number}`}
-                              onClick={() => onOpenReceipt(sale.id)}
-                            >
-                              🧾 Comprobante
                             </button>
                           </div>
                         </td>
