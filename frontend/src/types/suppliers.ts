@@ -10,6 +10,8 @@ export interface SupplierProduct {
   unitCost: string;
   /** Proveedor principal del producto (se elige en el formulario de productos). */
   isPreferred: boolean;
+  /** Cuándo se asoció al proveedor (ISO 8601): la edición muestra primero lo más reciente. */
+  addedAt: string;
 }
 
 export interface Supplier {
