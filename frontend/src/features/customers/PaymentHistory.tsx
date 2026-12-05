@@ -15,21 +15,53 @@ interface PaymentHistoryProps {
   customerId: string;
 }
 
-/** A qué se aplicó un abono: sus fiados, o «sin fiado» si es anterior a HU-19. */
-function appliedTo(payment: Payment): string {
-  if (payment.allocations.length === 0) {
-    return 'Sin fiado asignado (abono anterior)';
+/** Cuántos fiados se ven de entrada por abono; el resto, con «+N más». */
+const VISIBLE_ALLOCATIONS = 3;
+
+/**
+ * A qué fiados se aplicó un abono: una etiqueta por fiado (`#5123 · ₡19 625,00`),
+ * en vez de una frase larga. Si son muchos se ven los primeros y «+N más» despliega
+ * el resto en la misma fila. Un abono anterior a HU-19 no tiene fiados: se dice.
+ */
+function Allocations({ payment }: { payment: Payment }) {
+  const [expanded, setExpanded] = useState(false);
+  const { allocations } = payment;
+
+  if (allocations.length === 0) {
+    return <span className="muted">Sin fiado asignado (abono anterior)</span>;
   }
 
-  return payment.allocations
-    .map((allocation) => `Fiado #${allocation.saleNumber} (${formatMoney(allocation.amount)})`)
-    .join(' · ');
+  const hidden = allocations.length - VISIBLE_ALLOCATIONS;
+  const shown = expanded || hidden <= 0 ? allocations : allocations.slice(0, VISIBLE_ALLOCATIONS);
+
+  return (
+    <ul className="payment-allocations">
+      {shown.map((allocation, index) => (
+        <li key={allocation.saleId ?? index} className="badge badge--muted">
+          #{allocation.saleNumber} · {formatMoney(allocation.amount)}
+        </li>
+      ))}
+      {hidden <= 0 ? null : (
+        <li>
+          <button
+            type="button"
+            className="badge badge--button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((current) => !current)}
+          >
+            {expanded ? 'Ver menos' : `+${hidden} más`}
+          </button>
+        </li>
+      )}
+    </ul>
+  );
 }
 
 /**
  * Los abonos del cliente, del más reciente al más antiguo. Pide al servidor solo la
  * página que se ve; mientras llega otra se sigue viendo la anterior con los botones
- * en espera (la ventana no salta). Un abono repartido entre varios fiados es UNA fila.
+ * en espera (la ventana no salta). Un abono repartido entre varios fiados es UNA fila,
+ * con una etiqueta por fiado; las columnas tienen ancho fijo para que no bailen.
  *
  * @param props.customerId El cliente; el componente se monta de nuevo si cambia.
  */
@@ -66,22 +98,35 @@ export function PaymentHistory({ customerId }: PaymentHistoryProps) {
       ) : (
         <>
           <div className="table-wrapper">
-            <table className="table table--compact" aria-label="Historial de abonos">
+            <table className="table table--compact table--fixed" aria-label="Historial de abonos">
+              {/* Anchos fijos: al pasar de página las columnas no se mueven. */}
+              <colgroup>
+                <col className="payment-history__col-date" />
+                <col className="payment-history__col-amount" />
+                <col />
+                <col className="payment-history__col-note" />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Fecha del pago</th>
                   <th className="table__number">Monto</th>
-                  <th>Aplicado a</th>
+                  <th>Fiados abonados</th>
                   <th>Nota</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.items.map((payment) => (
                   <tr key={payment.id}>
-                    <td>{formatPaymentDay(payment.paymentDate)}</td>
-                    <td className="table__number">{formatMoney(payment.amount)}</td>
-                    <td>{appliedTo(payment)}</td>
-                    <td>{payment.notes ?? '—'}</td>
+                    <td className="table__code">{formatPaymentDay(payment.paymentDate)}</td>
+                    <td className="table__number">
+                      <strong>{formatMoney(payment.amount)}</strong>
+                    </td>
+                    <td>
+                      <Allocations payment={payment} />
+                    </td>
+                    <td className={payment.notes === null ? 'muted' : undefined}>
+                      {payment.notes ?? '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>

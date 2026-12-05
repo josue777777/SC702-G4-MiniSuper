@@ -4,6 +4,11 @@
  * «Ver cuenta» en Clientes y trabaja solo con ESE cliente (docs/PANTALLAS.md,
  * regla 12); registrar un abono es otra tarea, así que «Registrar abono» cierra
  * esta ventana y abre el formulario (como «Anular o devolver» en una venta).
+ *
+ * Arriba, el panel de cifras del sistema (`.report-totals`, el mismo de Reportes
+ * y del detalle de venta): la deuda en grande con su estado y, al lado, lo abonado,
+ * los fiados pendientes y el teléfono. En la tabla de fiados, «Monto» es el
+ * vigente y, solo si hubo devoluciones, debajo «de ₡X original».
  */
 import { useMemo } from 'react';
 import { Modal } from '../../components/Modal';
@@ -81,14 +86,6 @@ export function CustomerAccountModal({
       ) : (
         <div aria-busy={refreshing}>
           <div className="toolbar">
-            <p className="muted">
-              Teléfono: {credit.customer.phone ?? '—'}{' '}
-              {credit.settled ? (
-                <span className="badge badge--ok">Saldado</span>
-              ) : hasDebt ? (
-                <span className="badge badge--warning">Con deuda</span>
-              ) : null}
-            </p>
             <button
               type="button"
               className="button button--primary"
@@ -121,18 +118,29 @@ export function CustomerAccountModal({
             </p>
           )}
 
-          <div className="stat-grid" aria-label="Resumen de la cuenta">
-            <div className="stat-tile">
+          <div className="report-totals" role="group" aria-label="Resumen de la cuenta">
+            <div className="stat-tile stat-tile--primary">
               <span className="stat-tile__label">Deuda actual</span>
               <strong className="stat-tile__value">{formatMoney(credit.balance)}</strong>
+              {credit.settled ? (
+                <span className="badge badge--ok">Saldado</span>
+              ) : hasDebt ? (
+                <span className="badge badge--warning">Con deuda</span>
+              ) : null}
             </div>
-            <div className="stat-tile">
-              <span className="stat-tile__label">Total abonado</span>
-              <strong className="stat-tile__value">{formatMoney(credit.totalPaid)}</strong>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-tile__label">Fiados pendientes</span>
-              <strong className="stat-tile__value">{owing}</strong>
+            <div className="report-totals__secondary">
+              <div className="stat-tile stat-tile--secondary">
+                <span className="stat-tile__label">Total abonado</span>
+                <strong className="stat-tile__value">{formatMoney(credit.totalPaid)}</strong>
+              </div>
+              <div className="stat-tile stat-tile--secondary">
+                <span className="stat-tile__label">Fiados pendientes</span>
+                <strong className="stat-tile__value">{owing}</strong>
+              </div>
+              <div className="stat-tile stat-tile--secondary">
+                <span className="stat-tile__label">Teléfono</span>
+                <strong className="stat-tile__value">{credit.customer.phone ?? '—'}</strong>
+              </div>
             </div>
           </div>
 
@@ -145,8 +153,7 @@ export function CustomerAccountModal({
                     <tr>
                       <th>Fiado</th>
                       <th>Fecha</th>
-                      <th className="table__number">Monto original</th>
-                      <th className="table__number">Monto vigente</th>
+                      <th className="table__number">Monto</th>
                       <th className="table__number">Abonado</th>
                       <th className="table__number">Pendiente</th>
                       <th>Estado</th>
@@ -157,10 +164,26 @@ export function CustomerAccountModal({
                       <tr key={fiado.saleId}>
                         <td className="table__code">#{fiado.number}</td>
                         <td className="table__code">{formatFiadoDate(fiado.createdAt)}</td>
-                        <td className="table__number">{formatMoney(fiado.originalAmount)}</td>
-                        <td className="table__number">{formatMoney(fiado.effectiveAmount)}</td>
+                        <td className="table__number">
+                          {formatMoney(fiado.effectiveAmount)}
+                          {fiado.effectiveAmount === fiado.originalAmount ? null : (
+                            <span className="muted cell-note">
+                              de {formatMoney(fiado.originalAmount)} original
+                            </span>
+                          )}
+                        </td>
                         <td className="table__number">{formatMoney(fiado.paidAmount)}</td>
-                        <td className="table__number">{formatMoney(fiado.pendingAmount)}</td>
+                        <td
+                          className={
+                            fiado.status === 'SETTLED' ? 'table__number muted' : 'table__number'
+                          }
+                        >
+                          {fiado.status === 'SETTLED' ? (
+                            formatMoney(fiado.pendingAmount)
+                          ) : (
+                            <strong>{formatMoney(fiado.pendingAmount)}</strong>
+                          )}
+                        </td>
                         <td>
                           <span className={`badge ${STATUS_LABELS[fiado.status].badge}`}>
                             {STATUS_LABELS[fiado.status].label}

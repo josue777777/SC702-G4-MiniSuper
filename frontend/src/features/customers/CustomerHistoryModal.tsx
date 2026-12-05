@@ -1,6 +1,10 @@
 /**
  * Historial de compras de un cliente (HU-36): lista de cuatro por página,
  * filtros separados para contado y fiados, y acceso al detalle reutilizado.
+ *
+ * Cada dato en su columna, sin frases: «Tipo» (Contado con su medio de pago
+ * debajo, o Fiado), «Estado» (el de la venta y, si es fiado, el del fiado
+ * apilados) y «Pendiente» (lo que se debe, con «Abonado ₡X» debajo).
  */
 import { useEffect, useState } from 'react';
 import { Modal } from '../../components/Modal';
@@ -142,8 +146,8 @@ export function CustomerHistoryModal({ customer, onClose }: CustomerHistoryModal
                 <th>Fecha</th>
                 <th>Productos</th>
                 <th>Tipo</th>
-                <th>Estado de venta</th>
-                <th>Estado del fiado</th>
+                <th>Estado</th>
+                <th className="table__number">Pendiente</th>
                 <th className="table__number">Total</th>
                 <th>
                   <span className="visually-hidden">Acciones</span>
@@ -181,30 +185,40 @@ export function CustomerHistoryModal({ customer, onClose }: CustomerHistoryModal
                       {sale.credit === null ? (
                         <>
                           <span className="badge badge--muted">Contado</span>
-                          <span className="muted">{PAYMENT_LABELS[sale.paymentMethod]}</span>
+                          <span className="muted cell-note">
+                            {PAYMENT_LABELS[sale.paymentMethod]}
+                          </span>
                         </>
                       ) : (
                         <span className="badge badge--warning">Fiado</span>
                       )}
                     </td>
                     <td>
-                      <span className={`badge ${STATUS_TONES[sale.status]}`}>
-                        {saleStatusLabel(sale.status)}
-                      </span>
-                    </td>
-                    <td>
-                      {sale.credit === null ? (
-                        '—'
-                      ) : (
-                        <>
+                      <div className="cell-stack">
+                        <span className={`badge ${STATUS_TONES[sale.status]}`}>
+                          {saleStatusLabel(sale.status)}
+                        </span>
+                        {sale.credit === null ? null : (
                           <span className={`badge ${CREDIT_STATUS[sale.credit.status].tone}`}>
                             {sale.credit.status === 'SETTLED' && sale.credit.paidAmount === '0.00'
                               ? 'Sin saldo'
                               : CREDIT_STATUS[sale.credit.status].label}
                           </span>
-                          <span className="muted">
-                            Abonado {formatMoney(sale.credit.paidAmount)} · Pendiente{' '}
-                            {formatMoney(sale.credit.pendingAmount)}
+                        )}
+                      </div>
+                    </td>
+                    <td className="table__number">
+                      {sale.credit === null ? (
+                        <span className="muted">—</span>
+                      ) : (
+                        <>
+                          {sale.credit.pendingAmount === '0.00' ? (
+                            <span className="muted">{formatMoney(sale.credit.pendingAmount)}</span>
+                          ) : (
+                            <strong>{formatMoney(sale.credit.pendingAmount)}</strong>
+                          )}
+                          <span className="muted cell-note">
+                            Abonado {formatMoney(sale.credit.paidAmount)}
                           </span>
                         </>
                       )}
@@ -212,7 +226,7 @@ export function CustomerHistoryModal({ customer, onClose }: CustomerHistoryModal
                     <td className="table__number">
                       <strong>{formatMoney(sale.total)}</strong>
                       {sale.total === sale.originalTotal ? null : (
-                        <span className="muted sales-history__original">
+                        <span className="muted cell-note">
                           de {formatMoney(sale.originalTotal)}
                         </span>
                       )}

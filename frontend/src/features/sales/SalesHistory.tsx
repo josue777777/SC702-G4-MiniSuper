@@ -256,7 +256,7 @@ export function SalesHistory({ version, onOpenReceipt, onAdjustmentComplete }: S
                         <td className="table__number">
                           <strong>{formatMoney(sale.total)}</strong>
                           {sale.total === sale.originalTotal ? null : (
-                            <span className="muted sales-history__original">
+                            <span className="muted cell-note">
                               de {formatMoney(sale.originalTotal)}
                             </span>
                           )}
