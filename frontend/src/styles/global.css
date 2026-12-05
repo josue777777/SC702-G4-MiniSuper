@@ -2624,11 +2624,26 @@ tr.print-only-row {
   padding-left: 18px;
 }
 
-/* --- Ventas: Historial del día (HU-20) ------------------------------------- */
-/* Total de una venta con ajustes: el efectivo y, debajo, «de ₡X» (el original). */
-.sales-history__original {
+/* --- Celdas con dos datos ----------------------------------------------------- */
+/* Segunda línea pequeña de una celda: «de ₡X original» bajo un total, «Abonado ₡X»
+   bajo lo pendiente, el medio de pago bajo «Contado». Mismo estilo en todo el sistema. */
+.cell-note {
   display: block;
   font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* Badges apilados en una celda (estado de la venta y estado del fiado). */
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* Columnas de ancho fijo: al cambiar de página la tabla no se reacomoda. */
+.table--fixed {
+  table-layout: fixed;
 }
 
 /* --- Comprobante de venta (HU-34) -------------------------------------------- */
@@ -3324,6 +3339,11 @@ tr.print-only-row {
   font-size: 1.05rem;
 }
 
+/* Un estado dentro de una cifra (Saldado, Con deuda, Completada): del ancho de su texto. */
+.stat-tile .badge {
+  align-self: flex-start;
+}
+
 @media (max-width: 720px) {
   .report-totals {
     grid-template-columns: 1fr;
@@ -3385,6 +3405,34 @@ tr.print-only-row {
 .payment-summary h3 {
   margin: 0 0 8px;
   font-size: 0.95rem;
+}
+
+/* Historial de abonos: a qué fiados fue cada abono, una etiqueta por fiado. */
+.payment-allocations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-allocations .badge {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.payment-allocations .badge--button {
+  margin-left: 0;
+}
+
+.payment-history__col-date,
+.payment-history__col-amount {
+  width: 17%;
+}
+
+.payment-history__col-note {
+  width: 20%;
 }
 
 .payment-summary dl {

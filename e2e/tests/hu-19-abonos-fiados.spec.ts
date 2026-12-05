@@ -115,8 +115,8 @@ test('flujo completo: cliente → fiado real → abono parcial → liquidación 
     (await readAccountTable(page, 'Fiados del cliente')).rows.map((row) => [
       row[0],
       digits(row[2] ?? ''),
-      digits(row[5] ?? ''),
-      row[6],
+      digits(row[4] ?? ''),
+      row[5],
     ]),
   ).toEqual([
     [`#${first.number}`, money(6000), money(6000), 'Pendiente'],
@@ -148,9 +148,9 @@ test('flujo completo: cliente → fiado real → abono parcial → liquidación 
   expect(
     (await readAccountTable(page, 'Fiados del cliente')).rows.map((row) => [
       row[0],
+      digits(row[3] ?? ''),
       digits(row[4] ?? ''),
-      digits(row[5] ?? ''),
-      row[6],
+      row[5],
     ]),
   ).toEqual([
     [`#${first.number}`, money(4000), money(2000), 'Pago parcial'],
@@ -161,7 +161,7 @@ test('flujo completo: cliente → fiado real → abono parcial → liquidación 
   expect(history).toHaveLength(1);
   expect(history[0]?.[0]).toBe(todayCR().split('-').reverse().join('/'));
   expect(digits(history[0]?.[1] ?? '')).toBe(money(4000));
-  expect(history[0]?.[2]).toContain(`Fiado #${first.number}`);
+  expect(history[0]?.[2]).toContain(`#${first.number} ·`);
   expect(history[0]?.[3]).toBe('Primer abono');
   // También en la lista de clientes.
   expect(
@@ -216,15 +216,17 @@ test('flujo completo: cliente → fiado real → abono parcial → liquidación 
   await expect(notice(page)).toContainText(
     'El cliente ya no tiene fiados pendientes. Cuenta saldada.',
   );
-  await expect(settledAccount.locator('.toolbar .badge', { hasText: 'Saldado' })).toBeVisible();
+  await expect(
+    settledAccount.locator('.report-totals .badge', { hasText: 'Saldado' }),
+  ).toBeVisible();
   await expect
     .poll(async () => digits(await accountTile(settledAccount, 'Deuda actual')))
     .toBe('000');
   expect(
     (await readAccountTable(page, 'Fiados del cliente')).rows.map((row) => [
       row[0],
-      digits(row[5] ?? ''),
-      row[6],
+      digits(row[4] ?? ''),
+      row[5],
     ]),
   ).toEqual([
     [`#${first.number}`, '000', 'Saldado'],
@@ -240,8 +242,8 @@ test('flujo completo: cliente → fiado real → abono parcial → liquidación 
 
   expect(finalHistory).toHaveLength(2);
   expect(digits(finalHistory[0]?.[1] ?? '')).toBe(money(6000));
-  expect(finalHistory[0]?.[2]).toContain(`Fiado #${first.number} (`);
-  expect(finalHistory[0]?.[2]).toContain(`Fiado #${second.number} (`);
+  expect(finalHistory[0]?.[2]).toContain(`#${first.number} ·`);
+  expect(finalHistory[0]?.[2]).toContain(`#${second.number} ·`);
 
   // 9. Base de datos: 2 operaciones, 3 filas ligadas, saldo en cero.
   expect((await dbOperations(customerId)).map((operation) => operation.total)).toEqual([
@@ -308,11 +310,11 @@ test('evidencia: dos fiados, un abono de ₡8 000 saldando uno y dejando el otro
     .poll(async () => digits(await accountTile(account, 'Deuda actual')))
     .toBe(money(2000));
   expect(await accountTile(account, 'Fiados pendientes')).toBe('1');
-  await expect(account.locator('.toolbar .badge', { hasText: 'Con deuda' })).toBeVisible();
+  await expect(account.locator('.report-totals .badge', { hasText: 'Con deuda' })).toBeVisible();
 
   const fiados = (await readAccountTable(page, 'Fiados del cliente')).rows;
 
-  expect(fiados.map((row) => [row[0], digits(row[4] ?? ''), digits(row[5] ?? ''), row[6]])).toEqual(
+  expect(fiados.map((row) => [row[0], digits(row[3] ?? ''), digits(row[4] ?? ''), row[5]])).toEqual(
     [
       // Los fiados que todavía se deben van primero; los saldados, después.
       [`#${second.number}`, money(2000), money(2000), 'Pago parcial'],
@@ -485,8 +487,8 @@ test('varios fiados: FIFO, abono a un fiado específico y un cliente sin coincid
   expect(
     (await readAccountTable(page, 'Fiados del cliente')).rows.map((row) => [
       row[0],
-      digits(row[5] ?? ''),
-      row[6],
+      digits(row[4] ?? ''),
+      row[5],
     ]),
   ).toEqual([
     [`#${second.number}`, money(2000), 'Pago parcial'],
@@ -647,14 +649,15 @@ test('devoluciones (HU-35): bajan el importe vigente y no se permiten si dejarí
   const account = await openAccount(page, name);
 
   expect(digits(await accountTile(account, 'Deuda actual'))).toBe(money(1000));
-  expect(
-    (await readAccountTable(page, 'Fiados del cliente')).rows.map((row) => [
-      digits(row[2] ?? ''),
-      digits(row[3] ?? ''),
-      digits(row[4] ?? ''),
-      digits(row[5] ?? ''),
-    ]),
-  ).toEqual([[money(10000), money(7000), money(6000), money(1000)]]);
+  const [returned] = (await readAccountTable(page, 'Fiados del cliente')).rows;
+
+  // «Monto» es el vigente (₡7 000) y, debajo, «de ₡10 000 original».
+  expect(returned?.[2]).toContain('original');
+  expect([
+    digits(returned?.[2] ?? ''),
+    digits(returned?.[3] ?? ''),
+    digits(returned?.[4] ?? ''),
+  ]).toEqual([`${money(7000)}${money(10000)}`, money(6000), money(1000)]);
 
   // Se paga lo que queda (₡1 000) y entonces ya no se puede devolver más: quedaría más abonado que el importe.
   expect((await apiPay(page.request, customerId, '1000.00')).status()).toBe(201);
@@ -693,7 +696,7 @@ test('un abono anterior a HU-19 (sin fiado asignado) se conserva, baja el saldo 
   );
   // Ninguna venta se da por abonada.
   expect(
-    (await readAccountTable(page, 'Fiados del cliente')).rows.map((row) => digits(row[4] ?? '')),
+    (await readAccountTable(page, 'Fiados del cliente')).rows.map((row) => digits(row[3] ?? '')),
   ).toEqual(['000', '000']);
 
   // Solo se puede abonar la deuda real (₡7 000), y el abono anterior no se toca.
@@ -900,6 +903,41 @@ test('desde la cuenta del cliente, «Cancelar» vuelve a la cuenta y un abono la
     .poll(async () => digits(await accountTile(account, 'Deuda actual')))
     .toBe(money(4000));
   expect(await dbBalance(customerId)).toBe('4000.00');
+});
+
+test('el historial de abonos muestra cada fiado como etiqueta y agrupa los demás en «+N más»', async ({
+  page,
+}) => {
+  const name = 'Cliente Abono Repartido';
+  const customerId = await insertCustomer(name);
+  const fiados = [];
+
+  for (let index = 0; index < 4; index += 1) {
+    fiados.push(await apiFiar(page.request, customerId, 1));
+  }
+
+  // Un solo abono de ₡4 000 salda los cuatro fiados de ₡1 000.
+  expect((await apiPay(page.request, customerId, '4000.00')).status()).toBe(201);
+
+  const account = await openAccount(page, name);
+  const history = account.getByRole('table', { name: 'Historial de abonos' });
+  const tags = history.locator('tbody tr').first().locator('.payment-allocations .badge--muted');
+  const more = history.getByRole('button', { name: '+1 más' });
+
+  // Resumen de la cuenta: la deuda en grande con su estado.
+  await expect(account.locator('.report-totals .badge', { hasText: 'Saldado' })).toBeVisible();
+  // Se ven los tres primeros fiados, cada uno en su etiqueta; el cuarto, tras «+1 más».
+  await expect(tags).toHaveText(
+    fiados
+      .slice(0, 3)
+      .map((fiado) => new RegExp(`^#${fiado.number} · ₡1[\\s\\u00a0\\u202f]000,00$`)),
+  );
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(tags).toHaveCount(4);
+  await expect(tags.last()).toContainText(`#${fiados[3]?.number} ·`);
+  await history.getByRole('button', { name: 'Ver menos' }).click();
+  await expect(tags).toHaveCount(3);
 });
 
 test('la cuenta pagina de 4 en 4: fiados con los pendientes primero e historial pedido al servidor', async ({
