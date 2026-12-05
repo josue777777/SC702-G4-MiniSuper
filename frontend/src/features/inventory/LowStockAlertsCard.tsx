@@ -1,6 +1,8 @@
 import { Pagination } from '../../components/Pagination';
 import { MODAL_PAGE_SIZE, usePagination } from '../../components/use-pagination';
 import { Link } from 'react-router-dom';
+import { useSession } from '../auth/session-context';
+import { orderSuggestionPath } from './alert-actions';
 import { useLowStockAlerts } from './use-low-stock-alerts';
 
 /**
@@ -9,11 +11,16 @@ import { useLowStockAlerts } from './use-low-stock-alerts';
  * Solo muestra productos activos con un mínimo definido y stock igual o menor a
  * ese mínimo. Cuando se repone el stock, la siguiente consulta automática ya no
  * lo trae y la alerta desaparece.
+ *
+ * Cada producto tiene «Pedir» (con permiso `purchasing`): abre la «Sugerencia
+ * de pedido» de Pedidos (HU-23) en su proveedor, con la cantidad sugerida, para
+ * revisar y crear el pedido (`alert-actions.ts`).
  */
 export function LowStockAlertsCard() {
   const { phase, alerts, message, reload } = useLowStockAlerts();
   // Se abre en una ventana desde el inicio: de 4 en 4 (regla 2).
   const pages = usePagination(alerts, alerts.length, MODAL_PAGE_SIZE);
+  const canOrder = useSession().can('purchasing');
 
   return (
     <section className="card">
@@ -48,6 +55,7 @@ export function LowStockAlertsCard() {
                 <th>Producto</th>
                 <th className="table__number">Stock</th>
                 <th className="table__number">Mínimo</th>
+                {canOrder ? <th aria-label="Acciones" /> : null}
               </tr>
             </thead>
             <tbody>
@@ -59,6 +67,17 @@ export function LowStockAlertsCard() {
                     <span className="badge badge--error">{alert.stock}</span>
                   </td>
                   <td className="table__number">{alert.minStock}</td>
+                  {canOrder ? (
+                    <td className="table__number">
+                      <Link
+                        className="button"
+                        to={orderSuggestionPath(alert.productId)}
+                        aria-label={`Pedir ${alert.productName}`}
+                      >
+                        Pedir
+                      </Link>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -71,8 +90,11 @@ export function LowStockAlertsCard() {
       ) : null}
 
       <p className="muted hint">
-        Se actualiza sola. Para reponer, registre un conteo en{' '}
-        <Link to="/inventory">Inventario</Link> o edite el producto.
+        Se actualiza sola.{' '}
+        {canOrder
+          ? '«Pedir» abre la sugerencia de pedido de su proveedor. Si el stock real es otro, '
+          : 'Si el stock real es otro, '}
+        registre un conteo en <Link to="/inventory">Inventario</Link>.
       </p>
     </section>
   );

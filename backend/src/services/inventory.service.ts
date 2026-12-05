@@ -199,6 +199,7 @@ export class InventoryService {
           productCode: lot.productCode,
           productName: lot.productName,
           stock: lot.stock,
+          lotId: lot.lotId,
           lotNumber: lot.lotNumber,
           lotQuantity: lot.quantity,
           expirationDate: lot.expirationDate,

@@ -15,7 +15,12 @@ import type { OrderSuggestionGroup } from '../../types/purchase-orders';
 import { useSession } from '../auth/session-context';
 import { formatMoney } from '../products/money';
 import { stockStatus } from '../products/stock-status';
-import { groupKey, groupLabel, initialSuggestionQuantities } from './order-suggestion';
+import {
+  findSuggestedProduct,
+  groupKey,
+  groupLabel,
+  initialSuggestionQuantities,
+} from './order-suggestion';
 import {
   buildOrderLines,
   calculateOrderTotal,
@@ -54,6 +59,11 @@ type SuggestionState =
 interface OrderSuggestionModalProps {
   /** Mientras se guarda un pedido no se puede crear otro ni cerrar la ventana. */
   busy: boolean;
+  /**
+   * Producto por el que se abrió («Pedir» en la alerta de stock bajo): se
+   * elige su proveedor y se busca ese producto. Sin él, el primer proveedor.
+   */
+  focusProductId?: string | null;
   onCancel: () => void;
   /** «Crear pedido»: abre el formulario de pedido con este proveedor y estas cantidades. */
   onCreateOrder: (supplierId: string, quantities: QuantityInputs) => void;
@@ -74,7 +84,12 @@ interface OrderSuggestionModalProps {
  * abre el formulario de pedido ya lleno (encima de esta ventana) para
  * confirmarlo. «Sin proveedor» no se puede pedir: lleva a Inventario.
  */
-export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSuggestionModalProps) {
+export function OrderSuggestionModal({
+  busy,
+  focusProductId = null,
+  onCancel,
+  onCreateOrder,
+}: OrderSuggestionModalProps) {
   const { can } = useSession();
   const [state, setState] = useState<SuggestionState>({ phase: 'loading' });
   const [selectedKey, setSelectedKey] = useState('');
@@ -87,7 +102,10 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
 
       setState({ phase: 'ready', groups });
       setQuantities(initialSuggestionQuantities(groups));
-      setSelectedKey(groups[0] === undefined ? '' : groupKey(groups[0]));
+      const focus = findSuggestedProduct(groups, focusProductId);
+      const first = focus?.group ?? groups[0];
+      setSelectedKey(first === undefined ? '' : groupKey(first));
+      setSearch(focus?.productCode ?? '');
     } catch (error) {
       setState({
         phase: 'failed',
@@ -97,7 +115,7 @@ export function OrderSuggestionModal({ busy, onCancel, onCreateOrder }: OrderSug
             : 'Ocurrió un error inesperado. Intente de nuevo.',
       });
     }
-  }, []);
+  }, [focusProductId]);
 
   useEffect(() => {
     void load();

@@ -84,6 +84,8 @@ export interface ExpirationAlertDto {
   productName: string;
   /** Stock total del producto (todos sus lotes). */
   stock: number;
+  /** Id del lote: «− Egreso» del panel abre Movimientos con este lote elegido. */
+  lotId: string;
   /** Número del lote que vence («SIN LOTE» para lo que entró sin lote). */
   lotNumber: string;
   /** Unidades que quedan de ESE lote. */
@@ -115,6 +117,7 @@ export interface CreateInventoryCountPlan {
 
 /** Lote con unidades y fecha, con su producto: lo que el repositorio entrega para las alertas. */
 export interface ExpiringLotRow {
+  lotId: string;
   productId: string;
   productCode: string;
   productName: string;
