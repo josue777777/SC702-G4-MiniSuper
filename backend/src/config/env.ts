@@ -1,5 +1,8 @@
 import 'dotenv/config';
 import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 /**
@@ -38,6 +41,23 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(3).default('MiniSuper <no-reply@minisuper.local>'),
   /** Dirección pública del frontend, para armar los enlaces de los correos. */
   APP_URL: z.url({ error: 'APP_URL no es una dirección válida.' }).optional(),
+
+  // --- Publicación en un solo servidor (nube) ---------------------------------
+  /**
+   * `true`: Express entrega también las pantallas ya compiladas
+   * (`frontend/dist`), en la misma dirección que la API. Así la cookie de
+   * sesión `SameSite=Strict` funciona en la nube (ver README, «Publicar en la
+   * nube»). En desarrollo queda en `false`: las pantallas las entrega Vite.
+   */
+  SERVE_FRONTEND: z.stringbool().default(false),
+  /**
+   * Cuántos intermediarios (proxies) hay entre el visitante y este servidor.
+   * Con 0 (desarrollo) la IP es la de la conexión. En Render es 1: su proxy
+   * agrega la IP real del visitante en `X-Forwarded-For`, y el límite de
+   * intentos de login (`LoginRateLimiter`) debe contar por esa IP, no por la
+   * del proxy, que es la misma para todos.
+   */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -67,6 +87,26 @@ if (isProduction && (env.MAIL_TRANSPORT !== 'smtp' || env.SMTP_URL === undefined
 
 if (env.MAIL_TRANSPORT === 'smtp' && env.SMTP_URL === undefined) {
   console.error('❌ Con MAIL_TRANSPORT=smtp falta SMTP_URL.');
+  process.exit(1);
+}
+
+/**
+ * Carpeta del frontend compilado (`frontend/dist`) cuando `SERVE_FRONTEND` está
+ * activo; `undefined` si las pantallas las entrega otro servidor (Vite).
+ *
+ * La ruta se calcula desde este archivo, no desde la carpeta en que se lanzó el
+ * proceso: vale igual para `src/config/env.ts` (tsx) y `dist/config/env.js`
+ * (compilado), porque los dos están dos niveles debajo de `backend/`.
+ */
+export const frontendDir: string | undefined = env.SERVE_FRONTEND
+  ? fileURLToPath(new URL('../../../frontend/dist', import.meta.url))
+  : undefined;
+
+if (frontendDir !== undefined && !existsSync(join(frontendDir, 'index.html'))) {
+  console.error(
+    `❌ SERVE_FRONTEND=true pero no existe ${join(frontendDir, 'index.html')}. ` +
+      'Compile antes las pantallas con `npm run build`.',
+  );
   process.exit(1);
 }
 

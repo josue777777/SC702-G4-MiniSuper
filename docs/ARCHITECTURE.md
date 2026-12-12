@@ -131,7 +131,11 @@ types/products.ts             -> contratos del módulo (copia de backend/src/typ
 
 * **Tecnología**: Node.js + Express + TypeScript.
 * **Prefijo de API**: `/api`.
-* `app.ts` configura Express (middlewares, rutas, manejo de errores).
+* `app.ts` configura Express (middlewares, rutas, manejo de errores). En la nube
+  (`SERVE_FRONTEND=true`) también entrega las pantallas compiladas en la misma dirección
+  que la API (`middleware/frontend.middleware.ts`), para que la cookie de sesión
+  `SameSite=Strict` funcione; con `TRUST_PROXY` lee la IP real detrás del proxy, que usa
+  el límite de intentos de login. Pasos y variables: README, «Publicar en la nube».
 * `server.ts` levanta el servidor HTTP (es el único que hace `listen`).
 
 ```
@@ -144,7 +148,7 @@ backend/src/
 ├── services/      Lógica de negocio y coordinación de operaciones
 ├── repositories/  Acceso a datos. Únicos que usan Prisma para operaciones del dominio
 ├── validators/    Esquemas Zod de entrada por recurso (ver src/validators/README.md)
-├── middleware/    Middlewares transversales: manejo de errores y 404
+├── middleware/    Middlewares transversales: errores, 404, sesión y pantallas compiladas (nube)
 ├── testing/       Dobles de repositorio para las pruebas. NO se compila (tsconfig.build.json)
 ├── types/         Contratos del dominio por recurso (DTO y planes de escritura)
 ├── utils/         Utilidades puras y errores HTTP (HttpError)

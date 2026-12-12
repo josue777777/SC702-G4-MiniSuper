@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../config/env';
+import { API_BASE_URL, API_DISPLAY_URL } from '../config/env';
 import type { ApiErrorBody } from '../types/api';
 
 /** Error de la capa de servicios: trae el código HTTP y el mensaje del backend. */
@@ -59,7 +59,9 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     // desarrollo, y merece un mensaje útil en pantalla.
     throw new ApiError(
       0,
-      `No hay conexión con el servidor (${API_BASE_URL}). ¿Está ejecutándose "npm run dev"?`,
+      import.meta.env.PROD
+        ? `No hay conexión con el servidor (${API_DISPLAY_URL}). Revise su conexión a internet.`
+        : `No hay conexión con el servidor (${API_DISPLAY_URL}). ¿Está ejecutándose "npm run dev"?`,
     );
   }
 
@@ -93,7 +95,7 @@ export async function apiDownload(
   try {
     response = await fetch(`${API_BASE_URL}${path}`, { credentials: 'include' });
   } catch {
-    throw new ApiError(0, `No hay conexión con el servidor (${API_BASE_URL}).`);
+    throw new ApiError(0, `No hay conexión con el servidor (${API_DISPLAY_URL}).`);
   }
 
   if (!response.ok) {
