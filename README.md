@@ -135,6 +135,64 @@ abiertas de ese usuario.
 omite, la API responde «Ha ocurrido un error interno» y en la terminal del backend aparece
 `Unknown field …`.
 
+## Publicar en la nube
+
+En la nube el sistema corre como **un solo servidor**: Express entrega la API en `/api`
+y también las pantallas ya compiladas (`frontend/dist`), en la misma dirección. Es
+necesario porque la cookie de sesión es `SameSite=Strict`: el navegador solo la
+devuelve si la página y la API son del mismo sitio. Con pantallas y API en dominios
+distintos, el login entraría y saldría de inmediato.
+
+1. **Base de datos** (PostgreSQL en línea, por ejemplo Neon). Use la conexión
+   **directa** (sin `-pooler` en el servidor) y cree las tablas desde su computadora,
+   sin tocar su `backend/.env`:
+
+   ```bash
+   cd backend
+   DATABASE_URL="postgresql://…?sslmode=require" npx prisma migrate deploy
+   ```
+
+   `migrate deploy` solo aplica las migraciones que ya existen; **nunca** use
+   `npm run db:migrate` (`migrate dev`) contra la base de la nube.
+
+2. **Servidor** (por ejemplo un Web Service de Render conectado al repositorio):
+
+   | Campo             | Valor                                                              |
+   | ----------------- | ------------------------------------------------------------------ |
+   | Comando de build  | `npm ci --include=dev && npm run prisma:generate && npm run build` |
+   | Comando de inicio | `npm run start -w backend`                                         |
+   | Verificación      | `/api/health`                                                      |
+
+   `--include=dev` hace falta porque con `NODE_ENV=production` npm no instala
+   TypeScript ni Vite, que se usan para compilar.
+
+3. **Variables de entorno del servidor** (en el panel del servicio, nunca en el
+   repositorio):
+
+   | Variable                | Valor                                                                           |
+   | ----------------------- | ------------------------------------------------------------------------------- |
+   | `NODE_ENV`              | `production`                                                                    |
+   | `NODE_VERSION`          | `22` (o cualquiera ≥ 20.19)                                                     |
+   | `DATABASE_URL`          | La conexión directa del paso 1                                                  |
+   | `SESSION_SECRET`        | 64 caracteres al azar (ver `backend/.env.example`)                              |
+   | `CORS_ORIGIN`           | La dirección pública del servicio, por ejemplo `https://minisuper.onrender.com` |
+   | `SERVE_FRONTEND`        | `true`                                                                          |
+   | `TRUST_PROXY`           | `1` (un proxy delante, como en Render)                                          |
+   | `MAIL_TRANSPORT`        | `smtp`                                                                          |
+   | `SMTP_URL`, `MAIL_FROM` | Los del proveedor de correo (obligatorios en producción)                        |
+
+   Sin `VITE_API_URL`: el build deja la API en la misma dirección (`/api`).
+   `TRUST_PROXY` es un número de proxies y no `true`, para que nadie pueda inventarse
+   otra IP en `X-Forwarded-For` y saltarse el límite de intentos de login.
+
+4. **Datos**: con la base del paso 1, el administrador inicial (`npm run db:seed`) y,
+   para mostrar el sistema, el negocio demo (`npm run db:seed:demo`). Ambos se corren
+   desde su computadora con `DATABASE_URL=… ` delante, como en el paso 1, y con
+   `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `DEMO_PASSWORD` propias.
+
+**Comprobar**: entrar con cada rol desde otro navegador, recargar (F5) en una pantalla
+interna sin que pida login otra vez, y abrir la vista previa de una imagen de producto.
+
 ## Comandos principales
 
 | Comando             | Descripción                             |
